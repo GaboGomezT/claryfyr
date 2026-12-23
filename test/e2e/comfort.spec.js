@@ -209,7 +209,7 @@ test('both desks keep AA contrast, also for dimmed text, and the theme can be ch
     await page.locator('#theme').selectOption(theme);
     await page.keyboard.press('Escape');
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-    for (const [front, back] of [['--text', '--bg'], ['--dim', '--bg'], ['--muted', '--bg'], ['--muted', '--surface'], ['--accent', '--surface'], ['--on-accent', '--accent'], ['--text', '--highlight'], ['--delete', '--bg']]) {
+    for (const [front, back] of [['--text', '--bg'], ['--dim', '--bg'], ['--muted', '--bg'], ['--muted', '--surface'], ['--accent', '--surface'], ['--on-primary', '--primary'], ['--text', '--highlight'], ['--delete', '--bg']]) {
       expect(await contrast(page, front, back), `${theme} ${front} on ${back}`).toBeGreaterThanOrEqual(4.5);
     }
   }

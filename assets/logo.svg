@@ -1,10 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Claryfyr">
-  <rect width="128" height="128" rx="30" fill="#12141c"/>
-  <g fill="none" stroke-linecap="round">
-    <path d="M81 81L102 102" stroke="#ffb454" stroke-width="15"/>
-    <circle cx="55" cy="55" r="34" fill="#1f2433" stroke="#ffb454" stroke-width="10"/>
-    <path d="M45 39H65" stroke="#626b88" stroke-width="6"/>
-    <path d="M38 55H72" stroke="#fff6e3" stroke-width="9"/>
-    <path d="M45 71H58" stroke="#626b88" stroke-width="6"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 8 88 88" role="img" aria-label="Claryfyr">
+  <style>
+    rect { fill: #ffe03d } path { stroke: #14161f }
+    @media (prefers-color-scheme: dark) { rect { fill: #e0b400 } path { stroke: #fff } }
+  </style>
+  <rect x="8" y="39" width="84" height="26" rx="8"/>
+  <path d="M69 35A25.5 25.5 0 1 0 69 69" fill="none" stroke-width="13.5" stroke-linecap="round"/>
 </svg>

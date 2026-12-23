@@ -1,4 +1,7 @@
-<img src="assets/logo.svg" width="56" height="56" alt="">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+  <img src="assets/logo-light.svg" width="72" height="72" alt="">
+</picture>
 
 # Claryfyr
 

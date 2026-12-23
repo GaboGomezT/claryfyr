@@ -4,6 +4,7 @@
   --scheme: light; color-scheme: light;
   --bg: #fcfcfd; --surface: #ffffff; --text: #14161f; --muted: #53586a; --dim: #616677; --line: #e2e4ea; --edge: #b4b8c4;
   --accent: #9a5200; --primary: #ffb454; --on-primary: #14161f; --highlight: #ffdf9e; --tint: #fff1da; --violet: #6d3fb3; --delete: #a8331f; --ins-bg: #cdeedd; --del-bg: #f9dcd6;
+  --marker: #ffe03d; --logo-ink: #14161f;
   --shadow: 0 16px 34px -22px #14161f66;
   --t-context: #1d5f99; --t-step: #1f6a5c; --t-decision: #9a5200; --t-risk: #a8331f; --t-scope: #6d3fb3; --t-test: #3d6b1c; --note-tint: #ebe1fb;
 }
@@ -12,7 +13,7 @@
     --scheme: dark; color-scheme: dark;
     --bg: #12141c; --surface: #1a1e2a; --text: #f0ede3; --muted: #a9afc2; --dim: #8b91a8; --line: #2c3244; --edge: #4a5270;
     --accent: #ffb454; --primary: #ffb454; --on-primary: #14161f; --highlight: #493a27; --tint: #2a2540; --violet: #c9a2ff; --delete: #ff9d8a; --ins-bg: #1d4238; --del-bg: #4a2a2c;
-    --shadow: 0 20px 50px -24px #000;
+    --marker: #e0b400; --logo-ink: #fff; --shadow: 0 20px 50px -24px #000;
     --t-context: #7cc4ff; --t-step: #74d3c4; --t-decision: #ffb454; --t-risk: #ff9d8a; --t-scope: #c9a2ff; --t-test: #a8df8e; --note-tint: #382f58;
   }
 }
@@ -20,7 +21,7 @@
   --scheme: dark; color-scheme: dark;
   --bg: #12141c; --surface: #1a1e2a; --text: #f0ede3; --muted: #a9afc2; --dim: #8b91a8; --line: #2c3244; --edge: #4a5270;
   --accent: #ffb454; --primary: #ffb454; --on-primary: #14161f; --highlight: #493a27; --tint: #2a2540; --violet: #c9a2ff; --delete: #ff9d8a; --ins-bg: #1d4238; --del-bg: #4a2a2c;
-  --shadow: 0 20px 50px -24px #000;
+  --marker: #e0b400; --logo-ink: #fff; --shadow: 0 20px 50px -24px #000;
   --t-context: #7cc4ff; --t-step: #74d3c4; --t-decision: #ffb454; --t-risk: #ff9d8a; --t-scope: #c9a2ff; --t-test: #a8df8e; --note-tint: #382f58;
 }
 * { box-sizing: border-box; }
@@ -94,7 +95,10 @@ main details[open] > summary::before { content: '▾'; }
 #meter i.done { background: var(--type, var(--accent)); }
 #meter i.now { background: var(--type, var(--accent)); transform: scaleY(1.8); }
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.title-row img { display: block; border-radius: 5px; }
+/* Inline, so that it follows the theme chosen in the page and not only the system's. */
+.logo { display: block; }
+.logo rect { fill: var(--marker); }
+.logo path { fill: none; stroke: var(--logo-ink); stroke-width: 13.5; stroke-linecap: round; }
 .title-row p { margin: 0 auto 0 0; }
 .brand { font-size: 16px; font-weight: 600; color: var(--text); }
 .title-row button { font-size: 14px; }
