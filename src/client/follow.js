@@ -35,6 +35,18 @@ export function joinLines(lines, left, right) {
   });
 }
 
+/**
+ * The nearest element around the text that paints its own background, such as a
+ * panel: drawn any further out, the shape would be hidden behind it.
+ */
+function surfaceOf(element, root) {
+  for (let e = element.parentElement; e && e !== root; e = e.parentElement) {
+    const style = getComputedStyle(e);
+    if (style.display !== 'inline' && !/^(transparent|rgba\(.*, 0\))$/.test(style.backgroundColor)) return e;
+  }
+  return root;
+}
+
 export function createFollower({ root, button }) {
   let spans = [];
   let following = true;
@@ -45,7 +57,10 @@ export function createFollower({ root, button }) {
     if (!spans.length || !spans[0].isConnected) return;
     const lines = lineBoxes(spans);
     if (!lines.length) return;
-    const base = root.getBoundingClientRect();
+    const host = surfaceOf(spans[0], root);
+    host.classList.add('shape-host');
+    const box = host.getBoundingClientRect();
+    const base = { left: box.left + host.clientLeft, top: box.top + host.clientTop };
     // The column is that of the block holding the sentence.
     const block = spans[0].closest('p,li,h1,h2,h3,h4,td,th,dt,dd,blockquote') ?? root;
     const column = block.getBoundingClientRect();
@@ -58,8 +73,11 @@ export function createFollower({ root, button }) {
     const shape = document.createElementNS(svg.namespaceURI, 'path');
     shape.setAttribute('d', path);
     svg.append(shape);
-    root.append(svg);
+    host.append(svg);
   }
+
+  // Drawn while a screen slides in, the shape would stay off to the side.
+  root.addEventListener('animationend', draw);
 
   function centre() {
     const lines = spans[0]?.isConnected ? lineBoxes(spans) : [];

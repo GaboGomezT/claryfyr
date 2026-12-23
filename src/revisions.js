@@ -21,7 +21,7 @@ export function createHistory({ store, key, plan }) {
       store.write(historyName(key), { last, unsent: annotations.length ? current(annotations) : undefined });
     },
     decided(decision, annotations) {
-      if (key) store.write(historyName(key), { last: { ...current(annotations), decision } });
+      if (key) store.write(historyName(key), { last: { ...current(annotations), decision, at: Date.now() } });
     },
   };
 }
@@ -121,6 +121,7 @@ export function compareWithHistory(plan, history) {
 
   return {
     decision: base.decision ?? null,
+    at: base.at ?? null,
     added,
     edited,
     removed: removed.map((s) => ({ id: s.id, heading: heading(s), html: oldHtml.get(s.id) })),

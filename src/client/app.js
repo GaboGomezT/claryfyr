@@ -636,13 +636,23 @@ function prepare() {
   paintNotes();
 }
 
+/** "This plan changed since you reviewed it today at 17:55." */
+function changedSince({ decision, at }) {
+  if (!decision) return 'This plan changed since you last opened it.';
+  if (!at) return 'This plan changed since your last review.';
+  const when = new Date(at);
+  const today = when.toDateString() === new Date().toDateString();
+  const time = when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return `This plan changed since you reviewed it ${today ? 'today' : `on ${when.toLocaleDateString([], { day: 'numeric', month: 'long' })}`} at ${time}.`;
+}
+
 /** Header, progress and footer for the current screen. */
 function chrome() {
   const full = screen === 'original';
-  for (const button of [$('full'), $('full-link')]) {
-    button.querySelector('.label').textContent = full && view ? 'Guided read' : 'Full original';
-    button.disabled = full && !view;
-  }
+  $('full-link').textContent = full && view ? 'Guided read' : 'Full original';
+  $('full-link').disabled = full && !view;
+  // Only where a read begins: further on it would be a distraction.
+  $('changes-note').hidden = !revisions || !['original', 'warmup'].includes(screen);
   $('focus').setAttribute('aria-pressed', String(settings.focus));
   $('bionic').setAttribute('aria-pressed', String(settings.bionic));
   document.body.classList.toggle('focusing', settings.focus);
@@ -666,9 +676,9 @@ function chrome() {
   const minutes = Math.ceil(cards.slice(at).reduce((sum, i) => sum + view.cards[i].words, 0) / view.wordsPerMinute);
   const what = changedOnly ? 'changed' : 'cards';
   $('progress').textContent =
-    screen === 'card' ? `${at + 1} of ${cards.length}${changedOnly ? ' changed' : ''} · about ${Math.max(1, minutes)} min left`
+    screen === 'card' ? `${at + 1} of ${cards.length}${changedOnly ? ' changed' : ''} · ${Math.max(1, minutes)} min left`
     : screen === 'decide' ? 'Decide'
-    : `${cards.length} ${what} · about ${view.minutes} min`;
+    : `${cards.length} ${what} · ${view.minutes} min`;
 }
 
 const anyHidden = (original) => original.hidden || Boolean(original.querySelector('[hidden]'));
@@ -701,7 +711,7 @@ function end(message) {
   notes.reset();
   ended = true;
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
-  for (const id of ['banner', 'warning', 'sent-notice', 'dock', 'meter', 'picker', 'full-link']) $(id).hidden = true;
+  for (const id of ['banner', 'warning', 'sent-notice', 'dock', 'meter', 'picker', 'full-link', 'changes-note']) $(id).hidden = true;
   $('follow').hidden = true;
   $('screen').replaceChildren(h('h2', {}, message), h('p', {}, 'The review has ended. You can close this tab and go back to the terminal.'));
 }
@@ -758,7 +768,6 @@ function guidedReady(arrivedLater) {
 
 function enterGuided(arrivedLater) {
   view = digest.view;
-  $('map-open').disabled = !view.diagram.nodes.length;
   document.documentElement.lang = view.language;
   loadVoices();
   const card = view.cards.find((c) => c.id === saved?.cardId);
@@ -774,7 +783,7 @@ function enterGuided(arrivedLater) {
     show('warmup');
   };
   if (card) {
-    if (!arrivedLater && screen !== 'changes') show('warmup');
+    if (!arrivedLater) show('warmup');
     else chrome();
     banner(['Last read: “', ...inline(card.title), '”'], [['Resume', resume], ['Start over', start]]);
     $('banner').querySelector('button').focus();
@@ -782,7 +791,7 @@ function enterGuided(arrivedLater) {
     // Don't pull the page away from someone who is reading it.
     chrome();
     banner('The guided read is ready.', [['Start guided read', start]]);
-  } else if (screen !== 'changes') {
+  } else {
     start();
   }
 }
@@ -850,7 +859,6 @@ function toggleAudio() {
 }
 
 $('screen').addEventListener('drawn', () => paintNotes());
-$('full').addEventListener('click', toggleFull);
 $('full-link').addEventListener('click', toggleFull);
 $('focus').addEventListener('click', () => toggleSetting('focus'));
 $('bionic').addEventListener('click', () => toggleSetting('bionic'));
@@ -863,7 +871,6 @@ function openHelp() {
 
 $('help-open').addEventListener('click', openHelp);
 $('changes-open').addEventListener('click', () => show('changes'));
-$('map-open').addEventListener('click', () => view?.diagram.nodes.length && show('map'));
 $('theme').addEventListener('change', (e) => {
   settings.theme = e.target.value;
   saveSettings();
@@ -969,11 +976,9 @@ async function start() {
   settings = { ...settings, ...session.settings };
   digest = session.digest;
   revisions = session.revisions;
-  $('changes-open').hidden = !revisions;
-  $('map-open').disabled = true;
+  if (revisions) $('changes-note').firstChild.textContent = changedSince(revisions);
   $('warning').hidden = !session.changed;
   notes.apply(session.notes);
-  $('plan-name').textContent = session.name;
   document.title = `${session.name} · Claryfyr`;
   $('rate').value = String(settings.rate);
   $('theme').value = settings.theme ?? 'auto';
@@ -984,7 +989,7 @@ async function start() {
   loadVoices();
   if (systemSpeech) synth.addEventListener?.('voiceschanged', loadVoices);
   if (natural.downloading) watchDownload(false);
-  show(revisions && !saved?.cardId ? 'changes' : 'original');
+  show('original');
   notes.resume();
   watch();
   if (digest.status === 'ready') return guidedReady(false);

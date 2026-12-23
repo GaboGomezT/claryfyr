@@ -95,39 +95,47 @@ main details[open] > summary::before { content: '▾'; }
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .title-row img { display: block; border-radius: 5px; }
 .title-row p { margin: 0 auto 0 0; }
+.brand { font-size: 16px; font-weight: 600; color: var(--text); }
 .title-row button { font-size: 14px; }
+#changes-note { margin: 0 0 4px; font-size: 15px; }
+#changes-note button { font-size: 15px; }
 
 /* ---------- dock ---------- */
+/* One row of plain words: only Listen, and whatever is switched on, has a fill. */
 #dock {
-  position: fixed; z-index: 5; bottom: 14px; left: 50%; transform: translateX(-50%);
+  position: fixed; z-index: 5; bottom: 16px; left: 50%; transform: translateX(-50%);
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px;
-  width: max-content; max-width: calc(100vw - 12px); padding: 8px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 18px 50px -14px #0008;
+  width: max-content; max-width: calc(100vw - 12px); padding: 6px 8px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 99px; box-shadow: 0 14px 40px -16px #0008;
 }
-#dock #play { min-width: 124px; }
-/* One height, one line. */
-#dock button, #dock select, #display summary { height: 48px; }
-#dock .tool { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 9px; min-width: 56px; }
-#dock .tool .label { font-size: 11px; font-weight: 500; line-height: 1.1; white-space: nowrap; }
-#dock .tool .icon { font-size: 17px; line-height: 1.1; }
-#progress { margin: 0; width: 11em; min-height: 2.6em; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); font: 13px/1.3 'Avenir Next', system-ui, sans-serif; }
-#audio { display: flex; gap: 8px; }
-#audio label .label { position: absolute; left: -9999px; }
-#rate { width: 78px; padding-inline: 8px; }
+#dock button, #dock select, #display summary { height: 44px; border-radius: 99px; font-size: 15px; }
+#dock .tool, #dock .step, #rate { display: inline-flex; align-items: center; justify-content: center; border-color: transparent; background-color: transparent; }
+#dock .tool { padding: 0 12px; font-weight: 500; color: var(--muted); }
+#dock .step { width: 44px; padding: 0 0 3px; font-size: 24px; }
+#dock .tool:hover, #dock .step:hover:not(:disabled), #rate:hover, #display[open] summary { background-color: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); }
+#dock .tool[aria-pressed="true"] { background-color: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); font-weight: 600; }
+#dock #play { min-width: 112px; padding: 0 18px; }
+#progress { margin: 0; padding: 0; min-width: 11.5em; text-align: center; white-space: nowrap; color: var(--muted); font: 14px/1.3 'Avenir Next', system-ui, sans-serif; }
+#audio { display: flex; }
+#audio[hidden] { display: none; }
+#rate { width: 60px; padding: 0; appearance: none; text-align: center; text-align-last: center; font-weight: 500; color: var(--muted); cursor: pointer; }
 #voice { max-width: 12em; }
-#notes-open { position: relative; }
-#notes-count { position: absolute; top: -6px; right: -4px; min-width: 20px; border-radius: 99px; background: var(--violet); color: var(--bg); font-size: 12px; line-height: 20px; text-align: center; }
+#notes-count { min-width: 20px; margin-left: 6px; border-radius: 99px; background: var(--violet); color: var(--bg); font-size: 12px; line-height: 20px; text-align: center; }
 .break { display: none; }
-#display-panel button, #display-panel select { height: 44px; }
+/* A plain list: labels on the left, choices on the right. */
+#display-panel button, #display-panel select { height: 44px; border-color: transparent; background-color: transparent; border-radius: 10px; font-weight: 500; }
+#display-panel button { display: flex; align-items: center; justify-content: space-between; padding: 0 8px; }
+#display-panel select { padding: 0 4px; text-align: right; text-align-last: right; color: var(--muted); max-width: 11.5em; cursor: pointer; }
+#display-panel button:hover, #display-panel select:hover { background-color: color-mix(in srgb, var(--text) 9%, transparent); }
 #display { position: relative; display: flex; }
 #display-panel {
-  position: absolute; right: 0; bottom: calc(100% + 16px); width: min(18em, calc(100vw - 24px)); padding: 12px;
-  display: flex; flex-direction: column; gap: 8px; font-size: 15px;
+  position: absolute; right: 0; bottom: calc(100% + 16px); width: min(18em, calc(100vw - 24px)); padding: 10px;
+  display: flex; flex-direction: column; gap: 2px; font-size: 15px;
   background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
 }
-#display-panel label { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
-#display-panel input { width: 22px; height: 22px; margin: 0 8px 0 0; accent-color: var(--accent); }
-#auto-row { justify-content: flex-start !important; cursor: pointer; }
+#display-panel label { padding-left: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+#display-panel input { width: 22px; height: 22px; margin: 0 8px; accent-color: var(--accent); }
+#auto-row { cursor: pointer; }
 #follow { position: fixed; z-index: 4; right: 16px; bottom: calc(var(--dock-h, 80px) + 28px); box-shadow: var(--shadow); }
 
 /* ---------- reading ---------- */
@@ -154,6 +162,7 @@ main details[open] > summary::before { content: '▾'; }
 section.source + section.source { border-top: 1px solid var(--line); margin-top: 28px; }
 section.source:focus-visible { outline: 1px dashed var(--edge); outline-offset: 10px; }
 .sentence-shape { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: -1; }
+.shape-host { position: relative; isolation: isolate; }
 .sentence-shape path { fill: var(--highlight); }
 /* The focus guide: the rest steps back, but stays readable. */
 body.focusing main .readable .s:not(.current), body.focusing main .readable pre { color: var(--dim); }
@@ -254,21 +263,19 @@ textarea { width: 100%; font: inherit; color: var(--text); background: var(--bg)
   #meter i { transition: background-color 250ms, transform 250ms; }
   @keyframes enter { from { opacity: 0; transform: translateX(14px); } }
 }
-@media (max-width: 1099px) {
+@media (max-width: 760px) {
+  #dock { border-radius: 28px; }
   .break { display: block; flex-basis: 100%; height: 0; margin-top: -8px; }
 }
 @media (max-width: 500px) {
   body { font-size: 20px; }
   kbd { display: none; }
   dialog kbd { display: inline; }
-  #dock { bottom: 4px; padding: 4px; width: calc(100vw - 4px); max-width: none; border-radius: 18px; }
-  #dock .tool { min-width: 44px; padding-inline: 4px; }
-  #dock #back, #dock #next { padding-inline: 8px; }
-  #dock #play { min-width: 104px; }
-  #dock .tool .label { display: none; }
-  #progress { width: 0; flex: 1; font-size: 12px; }
-  #rate { width: 52px; padding-inline: 0; }
+  #dock { transform: none; left: 4px; bottom: 4px; width: calc(100vw - 8px); max-width: none; padding: 4px; gap: 4px 8px; justify-content: space-between; }
+  #dock .tool { padding-inline: 8px; }
+  #dock #play { min-width: 104px; padding-inline: 12px; }
+  #progress { flex: 1; min-width: 0; padding: 0; font-size: 13px; }
+  #rate { width: 46px; }
   .figure { padding: 10px 8px; }
   #display-panel { position: fixed; right: 8px; left: 8px; width: auto; bottom: calc(var(--dock-h, 120px) + 12px); }
-  #dock { transform: none; left: 2px; }
 }

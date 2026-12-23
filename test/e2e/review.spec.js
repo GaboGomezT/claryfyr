@@ -282,7 +282,7 @@ for (const width of [1280, 390]) {
 test('the dock and its menu work by keyboard, and decisions are only on the decide screen', async ({ page, review }) => {
   await review();
   await expect(page.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);
-  await expect(page.locator('header button')).toHaveText('Full original');
+  await expect(page.locator('header button:visible')).toHaveText('Full original');
   await expect(page.locator('#dock')).toContainText('Listen');
   await expect(page.locator('#meter')).toBeVisible();
 

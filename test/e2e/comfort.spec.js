@@ -185,8 +185,7 @@ test('every dock control works while audio plays, wherever the page is scrolled'
   await page.locator('#next').click();
   await expect(page.locator('h2.screen-title')).toHaveText('How to roll back');
   await page.locator('#back').click();
-  await page.locator('#display summary').click();
-  await page.locator('#full').click();
+  await page.keyboard.press('a');
   await expect(page.locator('#full-link')).toHaveText('Guided read');
 });
 
@@ -250,4 +249,32 @@ test('the text is centred, with or without notes, and notes fit beside it', asyn
     expect(note.x + note.width).toBeLessThanOrEqual(width - 8);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
+});
+
+test('the highlight is visible on panels that have their own background', async ({ page, review }) => {
+  await review();
+  await page.keyboard.press('d');
+  /** Whether the highlight's colour is really painted around the current sentence. */
+  const painted = async () => {
+    await page.waitForTimeout(500);
+    const spot = await page.evaluate(() => {
+      const r = document.querySelector('.s.current').getClientRects()[0];
+      return { x: Math.round(r.left - 3), y: Math.round((r.top + r.bottom) / 2) };
+    });
+    const inside = await page.screenshot({ clip: { ...spot, width: 1, height: 1 } });
+    await page.evaluate(() => { document.querySelector('.sentence-shape').style.display = 'none'; });
+    const without = await page.screenshot({ clip: { ...spot, width: 1, height: 1 } });
+    await page.evaluate(() => { document.querySelector('.sentence-shape').style.display = ''; });
+    return !inside.equals(without);
+  };
+  const down = async (selector) => {
+    for (let i = 0; i < 25 && !(await page.locator(`${selector} .s.current`).count()); i++) await page.keyboard.press('ArrowDown');
+    await expect(page.locator(`${selector} .s.current`).first()).toBeVisible();
+  };
+  expect(await painted()).toBe(true);
+  await down('.ask');
+  expect(await painted()).toBe(true);
+  await arrowTo(page, 'Render, then send');
+  await down('.figure');
+  expect(await painted()).toBe(true);
 });

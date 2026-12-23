@@ -247,6 +247,13 @@ test('an edited plan shows what changed, with the earlier notes', async ({ page,
   writeFileSync(digestFile, JSON.stringify(digest));
 
   await review({ plan, digest: digestFile });
+  // The usual start, with one quiet line about it.
+  await expect(title(page)).toHaveText('Before you read');
+  await expect(page.locator('#changes-note')).toContainText('This plan changed since you reviewed it today at');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#changes-note')).toBeHidden();
+  await page.keyboard.press('ArrowLeft');
+  await page.getByRole('button', { name: 'See what changed' }).click();
   await expect(title(page)).toHaveText('What changed since your last review');
   for (const heading of ['Edited: Risks', 'Added: Alerts', 'Removed: Schedule', 'Notes on unchanged sections']) {
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();

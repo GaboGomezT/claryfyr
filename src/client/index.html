@@ -12,10 +12,11 @@
   <a class="skip" href="#screen">Skip to content</a>
   <header>
     <div class="title-row">
-      <img src="/logo.svg" alt="Claryfyr" width="22" height="22">
-      <p id="plan-name"></p>
+      <img src="/logo.svg" alt="" width="22" height="22">
+      <p class="brand">Claryfyr</p>
       <button id="full-link" type="button" class="quiet"><span class="label">Full original</span></button>
     </div>
+    <p id="changes-note" hidden><span></span> <button id="changes-open" type="button" class="quiet">See what changed</button></p>
     <div id="meter" role="progressbar" aria-label="Position in the guided read" hidden></div>
   </header>
   <div id="warning" role="alert" hidden>The plan file changed on disk. You are reviewing the earlier version.</div>
@@ -28,34 +29,29 @@
   <div id="banner" role="status" hidden></div>
   <main id="screen" tabindex="-1"><p>Loading…</p></main>
   <div id="dock" role="toolbar" aria-label="Reading controls">
-    <button id="back" type="button" disabled>‹ Back</button>
+    <button id="back" type="button" class="step" aria-label="Back" title="Back" disabled>‹</button>
     <button id="play" type="button" class="primary" hidden>▶ Listen</button>
-    <button id="next" type="button" disabled>Next ›</button>
+    <button id="next" type="button" class="step" aria-label="Next" title="Next" disabled>›</button>
     <p id="progress" aria-live="polite"></p>
     <span class="break"></span>
     <div id="audio" hidden>
-      <label><span class="label">Speed</span>
-        <select id="rate">
+        <select id="rate" aria-label="Speed" title="Speed">
           <option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option>
           <option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option>
         </select>
-      </label>
     </div>
-    <button id="focus" type="button" class="tool" aria-pressed="false" aria-label="Focus guide"><span class="icon" aria-hidden="true">◎</span><span class="label">Focus</span></button>
-    <button id="bionic" type="button" class="tool" aria-pressed="false" aria-label="Bionic text"><span class="icon" aria-hidden="true"><b>B</b>i</span><span class="label">Bionic</span></button>
-    <button id="notes-open" type="button" class="tool" aria-haspopup="dialog"><span class="icon" aria-hidden="true">✎</span><span class="label">Notes</span><span id="notes-count" hidden></span></button>
+    <button id="focus" type="button" class="tool" aria-pressed="false" title="Dim everything but the current sentence">Focus</button>
+    <button id="bionic" type="button" class="tool" aria-pressed="false" title="Embolden the start of words">Bionic</button>
+    <button id="notes-open" type="button" class="tool" aria-haspopup="dialog">Notes<span id="notes-count" hidden></span></button>
     <details id="display">
-      <summary class="tool"><span class="icon" aria-hidden="true">Aa</span><span class="label">Display</span></summary>
+      <summary class="tool">Display</summary>
       <div id="display-panel">
         <label>Theme
           <select id="theme"><option value="auto">Follow the system</option><option value="dark">Night desk</option><option value="light">Light desk</option></select>
         </label>
-        <button id="full" type="button"><span class="label">Full original</span> <kbd>a</kbd></button>
         <button id="voice-get" type="button" hidden>Get the natural voice</button>
         <label id="voice-row" hidden>Voice <select id="voice"></select></label>
-        <label id="auto-row" hidden><input id="auto" type="checkbox"> Auto-advance</label>
-        <button id="map-open" type="button">The big picture</button>
-        <button id="changes-open" type="button" hidden>What changed <kbd>w</kbd></button>
+        <label id="auto-row" hidden>Auto-advance <input id="auto" type="checkbox"></label>
         <button id="help-open" type="button">Keyboard help <kbd>?</kbd></button>
       </div>
     </details>
