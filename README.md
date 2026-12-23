@@ -44,9 +44,10 @@ Repository: https://github.com/GaboGomezT/claryfyr
 5. Look at how I already work: my global and project instructions (AGENTS.md,
    CLAUDE.md, rules), skills, commands and hooks. Find where you write a plan or
    wait for my approval, and add Claryfyr at that point. Extend what is there;
-   don't replace it or add a second approval step. If there is nothing yet, add a
-   short section to my global instructions. Show me the exact change and wait for
-   my OK before saving it.
+   don't replace it or add a second approval step. Ask me whether this is for all my
+   projects (then it goes in my global instructions, even if this project has a rule
+   of its own) or only for this one. Show me the exact change and wait for my OK
+   before saving it.
 
    What you add must say:
    - WHEN: after writing a plan that needs my approval and before changing any
@@ -54,7 +55,8 @@ Repository: https://github.com/GaboGomezT/claryfyr
    - HOW: save the plan as a Markdown file and open it with Claryfyr the way "For
      agents" describes: in its own terminal pane or in the background, with no
      timeout, so that our chat stays free. Name your tool with `--agent`, or write
-     the guided read yourself first, as decided in step 3.
+     the guided read yourself first, as decided in step 3. Keep its output files
+     outside the project, so they never end up in a commit.
    - TELL ME that it is open in my browser, and that the guided read is written by
      an AI model. If it isn't ready yet, that takes about a minute, so I should
      wait for it.
@@ -199,12 +201,15 @@ been changed yet. Skip it for small edits, or when they'd rather review in chat.
 **How:** the command returns only when the person has decided, which can take
 hours. Run it without a timeout, and where it doesn't block the conversation: its
 own terminal pane or tab, or your background-task feature. It must outlive your
-current turn. Keep its output and exit code in files:
+current turn. Keep its output and exit code in files, in a new folder outside the
+project so that they are never committed or mistaken for an earlier decision:
 
 ```sh
-rm -f DECISION.md DECISION.exit
-claryfyr PLAN.md > DECISION.md; echo $? > DECISION.exit
+out=$(mktemp -d); echo "$out"
+claryfyr PLAN.md > "$out/DECISION.md" 2> "$out/claryfyr.log"; echo $? > "$out/DECISION.exit"
 ```
+
+Keep the `echo "$out"`: it tells you where to find the decision later.
 
 Add `--agent` with your own tool's name, or `--digest` with a guided read you wrote
 ([who writes it](#who-writes-the-guided-read)).
@@ -215,7 +220,7 @@ doesn't stop it after a few minutes.
 **Then tell the person** that the plan is open in their browser, that the guided
 read is being generated and takes about a minute, and, if you won't be notified
 when the command ends, to tell you when they have decided. If no browser opens,
-give them the URL printed on stderr.
+give them the URL printed on stderr (in `claryfyr.log`).
 
 **Reading the decision:**
 
