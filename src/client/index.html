@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Claryfyr</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#screen">Skip to content</a>
+  <header>
+    <div class="title-row">
+      <img src="/logo.svg" alt="Claryfyr" width="22" height="22">
+      <p id="plan-name"></p>
+      <button id="full-link" type="button" class="quiet"><span class="label">Full original</span></button>
+    </div>
+    <div id="meter" role="progressbar" aria-label="Position in the guided read" hidden></div>
+  </header>
+  <div id="warning" role="alert" hidden>The plan file changed on disk. You are reviewing the earlier version.</div>
+  <div id="sent-notice" role="status" hidden>
+    <span id="sent-text"></span>
+    <button id="sent-keep" type="button">Keep them</button>
+    <button id="sent-clear" type="button">Clear them</button>
+  </div>
+  <div id="voice-ask" role="status" hidden></div>
+  <div id="banner" role="status" hidden></div>
+  <main id="screen" tabindex="-1"><p>Loading…</p></main>
+  <div id="dock" role="toolbar" aria-label="Reading controls">
+    <button id="back" type="button" disabled>‹ Back</button>
+    <button id="play" type="button" class="primary" hidden>▶ Listen</button>
+    <button id="next" type="button" disabled>Next ›</button>
+    <p id="progress" aria-live="polite"></p>
+    <span class="break"></span>
+    <div id="audio" hidden>
+      <label><span class="label">Speed</span>
+        <select id="rate">
+          <option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option>
+          <option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option>
+        </select>
+      </label>
+    </div>
+    <button id="focus" type="button" class="tool" aria-pressed="false" aria-label="Focus guide"><span class="icon" aria-hidden="true">◎</span><span class="label">Focus</span></button>
+    <button id="bionic" type="button" class="tool" aria-pressed="false" aria-label="Bionic text"><span class="icon" aria-hidden="true"><b>B</b>i</span><span class="label">Bionic</span></button>
+    <button id="notes-open" type="button" class="tool" aria-haspopup="dialog"><span class="icon" aria-hidden="true">✎</span><span class="label">Notes</span><span id="notes-count" hidden></span></button>
+    <details id="display">
+      <summary class="tool"><span class="icon" aria-hidden="true">Aa</span><span class="label">Display</span></summary>
+      <div id="display-panel">
+        <label>Theme
+          <select id="theme"><option value="auto">Follow the system</option><option value="dark">Night desk</option><option value="light">Light desk</option></select>
+        </label>
+        <button id="full" type="button"><span class="label">Full original</span> <kbd>a</kbd></button>
+        <button id="voice-get" type="button" hidden>Get the natural voice</button>
+        <label id="voice-row" hidden>Voice <select id="voice"></select></label>
+        <label id="auto-row" hidden><input id="auto" type="checkbox"> Auto-advance</label>
+        <button id="map-open" type="button">The big picture</button>
+        <button id="changes-open" type="button" hidden>What changed <kbd>w</kbd></button>
+        <button id="help-open" type="button">Keyboard help <kbd>?</kbd></button>
+      </div>
+    </details>
+  </div>
+  <div id="editor" class="margin-note no-read" role="group" aria-labelledby="editor-title" hidden>
+    <p id="editor-title" class="note-kind">Comment</p>
+    <blockquote id="editor-quote"></blockquote>
+    <textarea id="editor-text" rows="4" aria-labelledby="editor-title"></textarea>
+    <p id="editor-error" role="alert"></p>
+    <p class="actions">
+      <button id="editor-save" type="button" class="primary" title="Ctrl or ⌘ + Enter">Save</button>
+      <button id="editor-discard" type="button">Discard</button>
+    </p>
+  </div>
+  <div id="picker" role="toolbar" aria-label="Annotate the selection" hidden>
+    <div>
+      <button id="pick-comment" type="button">Comment <kbd>c</kbd></button>
+      <button id="pick-delete" type="button">Delete <kbd>x</kbd></button>
+      <button id="pick-label" type="button">Label <kbd>q</kbd></button>
+      <button id="pick-close" type="button" aria-label="Clear selection">✕</button>
+    </div>
+    <div id="picker-labels" hidden></div>
+  </div>
+  <dialog id="notes-dialog" aria-labelledby="notes-title">
+    <h2 id="notes-title">Your notes</h2>
+    <p id="notes-empty" class="meta">No notes yet. Select any text of the plan to add one.</p>
+    <ul id="notes-list"></ul>
+    <p class="actions">
+      <button id="notes-general" type="button">General comment <kbd>g</kbd></button>
+      <button id="notes-decide" type="button">Decide…</button>
+      <button id="notes-close" type="button">Close</button>
+    </p>
+  </dialog>
+  <dialog id="decide-dialog" aria-labelledby="decide-title">
+    <h2 id="decide-title">Your decision</h2>
+    <div id="decide-body"></div>
+    <p class="actions"><button id="decide-cancel" type="button">Cancel</button></p>
+  </dialog>
+  <dialog id="help" aria-labelledby="help-title">
+    <h2 id="help-title">Keyboard</h2>
+    <dl>
+      <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Previous and next screen</dd>
+      <dt><kbd>Space</kbd></dt><dd>Play or pause reading aloud</dd>
+      <dt><kbd>o</kbd></dt><dd>Show or hide the original on a card</dd>
+      <dt><kbd>a</kbd></dt><dd>Full original, and back</dd>
+      <dt><kbd>d</kbd></dt><dd>Focus guide</dd>
+      <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>With the focus guide on, previous and next sentence</dd>
+      <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Pick the next or previous block of text</dd>
+      <dt><kbd>.</kbd> <kbd>,</kbd></dt><dd>Pick the next or previous sentence</dd>
+      <dt><kbd>c</kbd></dt><dd>Comment on what is picked or selected</dd>
+      <dt><kbd>x</kbd></dt><dd>Mark it for removal</dd>
+      <dt><kbd>q</kbd></dt><dd>Quick label, then <kbd>1</kbd>–<kbd>7</kbd></dd>
+      <dt><kbd>g</kbd></dt><dd>General comment</dd>
+      <dt><kbd>m</kbd></dt><dd>Your notes</dd>
+      <dt><kbd>w</kbd></dt><dd>What changed since your last review</dd>
+      <dt><kbd>b</kbd></dt><dd>Bionic text (a preference; studies show no speed or comprehension gain)</dd>
+      <dt><kbd>Tab</kbd></dt><dd>Move between controls and links</dd>
+      <dt><kbd>?</kbd></dt><dd>This help. <kbd>Esc</kbd> closes it</dd>
+    </dl>
+    <button id="help-close" type="button">Close</button>
+  </dialog>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

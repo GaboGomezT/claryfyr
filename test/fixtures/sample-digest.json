@@ -1,0 +1,373 @@
+{
+  "language": "en",
+  "warmup": {
+    "about": "Moving nightly invoice generation from one cron process to a job queue.",
+    "why": "Runs now collide with the 05:00 backup, and crashes have caused duplicate invoices.",
+    "decisionNeeded": "Approve PostgreSQL as the queue and the retention of 90 and 400 days.",
+    "terms": [
+      {
+        "term": "Job",
+        "definition": "One invoice for one account and billing period.",
+        "sourceIds": [
+          "s-add-a-queue-table.1"
+        ]
+      },
+      {
+        "term": "Worker",
+        "definition": "A process that claims and runs one job at a time.",
+        "sourceIds": [
+          "s-run-four-workers.1"
+        ]
+      },
+      {
+        "term": "Shadow mode",
+        "definition": "Renders PDFs but sends nothing.",
+        "sourceIds": [
+          "s-steps.5"
+        ]
+      }
+    ],
+    "sources": {
+      "about": [
+        "s-goal.1"
+      ],
+      "why": [
+        "s-context.1",
+        "s-context.2"
+      ],
+      "decisionNeeded": [
+        "s-decisions-needed.1",
+        "s-decisions-needed.2"
+      ]
+    }
+  },
+  "cards": [
+    {
+      "id": "intro",
+      "type": "context",
+      "title": "Why this plan exists",
+      "sentences": [
+        "It follows the third late invoice run in a month."
+      ],
+      "explanation": "Background for the plan.",
+      "sourceIds": [
+        "preamble.1"
+      ]
+    },
+    {
+      "id": "problem",
+      "type": "context",
+      "title": "The nightly run is too slow and fragile",
+      "sentences": [
+        "One process handles every account.",
+        "Above 6,000 accounts it ran past 05:00.",
+        "A crash leaves no record of progress."
+      ],
+      "explanation": "The current problem.",
+      "sourceIds": [
+        "s-context.1",
+        "s-context.2"
+      ]
+    },
+    {
+      "id": "goal",
+      "type": "context",
+      "title": "The goal",
+      "sentences": [
+        "Each invoice becomes an independent job.",
+        "The run finishes before 04:00 UTC with 10,000 accounts."
+      ],
+      "explanation": "What success means.",
+      "sourceIds": [
+        "s-goal.1"
+      ]
+    },
+    {
+      "id": "queue",
+      "type": "step",
+      "title": "A queue table in PostgreSQL",
+      "sentences": [
+        "A new `invoice_jobs` table holds one row per account and period.",
+        "Workers claim rows with `FOR UPDATE SKIP LOCKED`."
+      ],
+      "explanation": "PostgreSQL holds the queue, and a unique index stops an account being enqueued twice.",
+      "sourceIds": [
+        "s-add-a-queue-table.1",
+        "s-add-a-queue-table.2",
+        "s-add-a-queue-table.3"
+      ]
+    },
+    {
+      "id": "stages",
+      "type": "step",
+      "title": "Render, then send",
+      "sentences": [
+        "The PDF is stored before sending.",
+        "A retry reuses it."
+      ],
+      "explanation": "Two stages per job.",
+      "sourceIds": [
+        "s-split-rendering-from-sending.1"
+      ],
+      "diagram": {
+        "kind": "flow",
+        "title": "One job, two stages",
+        "reason": "The order of the two stages is why a retry is safe.",
+        "parts": [
+          {
+            "id": "job",
+            "label": "Invoice job"
+          },
+          {
+            "id": "render",
+            "label": "Render PDF"
+          },
+          {
+            "id": "send",
+            "label": "Send email"
+          }
+        ],
+        "links": [
+          {
+            "from": "job",
+            "to": "render"
+          },
+          {
+            "from": "render",
+            "to": "send"
+          }
+        ],
+        "steps": [
+          {
+            "caption": "A worker takes one job.",
+            "parts": [
+              "job"
+            ],
+            "links": [],
+            "sourceIds": [
+              "s-split-rendering-from-sending.1"
+            ]
+          },
+          {
+            "caption": "It renders the PDF and stores it.",
+            "parts": [],
+            "links": [
+              0
+            ],
+            "sourceIds": [
+              "s-split-rendering-from-sending.1"
+            ]
+          },
+          {
+            "caption": "Then it sends the email.",
+            "parts": [],
+            "links": [
+              1
+            ],
+            "sourceIds": [
+              "s-split-rendering-from-sending.1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "workers",
+      "type": "step",
+      "title": "Four workers with retries",
+      "sentences": [
+        "Four workers start at 02:00.",
+        "Retries wait 1, 5 and 25 minutes."
+      ],
+      "explanation": "How jobs run.",
+      "sourceIds": [
+        "s-run-four-workers.1"
+      ]
+    },
+    {
+      "id": "steps",
+      "type": "step",
+      "title": "Six steps to ship it",
+      "sentences": [
+        "Build the table and worker.",
+        "Run one cycle in shadow mode.",
+        "Then switch over."
+      ],
+      "explanation": "The order of work.",
+      "sourceIds": [
+        "s-steps.1",
+        "s-steps.2",
+        "s-steps.3",
+        "s-steps.4",
+        "s-steps.5",
+        "s-steps.6"
+      ]
+    },
+    {
+      "id": "decide",
+      "type": "context",
+      "title": "What you are asked to decide",
+      "sentences": [
+        "PostgreSQL rather than Redis.",
+        "Retention of failed and completed jobs."
+      ],
+      "explanation": "PostgreSQL instead of Redis, and how long job rows are kept.",
+      "sourceIds": [
+        "s-decisions-needed.1",
+        "s-decisions-needed.2"
+      ]
+    },
+    {
+      "id": "risks",
+      "type": "context",
+      "title": "What could go wrong",
+      "sentences": [
+        "A duplicate email is still possible."
+      ],
+      "explanation": "A duplicate send is still possible after a crash.",
+      "sourceIds": [
+        "s-risks.1",
+        "s-risks.2",
+        "s-risks.3"
+      ]
+    },
+    {
+      "id": "rollback",
+      "type": "step",
+      "title": "How to roll back",
+      "sentences": [
+        "A flag restores the cron task."
+      ],
+      "explanation": "Stop the workers first, or both paths send.",
+      "sourceIds": [
+        "s-rollback.1"
+      ]
+    },
+    {
+      "id": "scope",
+      "type": "scope",
+      "title": "What is not included",
+      "sentences": [
+        "No layout or provider changes."
+      ],
+      "explanation": "Layout, email provider, billing frequency and backfill are left out.",
+      "sourceIds": [
+        "s-out-of-scope.1"
+      ]
+    },
+    {
+      "id": "testing",
+      "type": "test",
+      "title": "How it is tested",
+      "sentences": [
+        "Unit, integration and load tests."
+      ],
+      "explanation": "A killed worker must still produce exactly one email.",
+      "sourceIds": [
+        "s-testing.1",
+        "s-testing.2",
+        "s-testing.3"
+      ]
+    },
+    {
+      "id": "acceptance",
+      "type": "test",
+      "title": "When it is done",
+      "sentences": [
+        "Three clean nights in a row."
+      ],
+      "explanation": "Three nights on time, no duplicates and no manual recovery.",
+      "sourceIds": [
+        "s-acceptance-criteria.1"
+      ]
+    },
+    {
+      "id": "schedule",
+      "type": "context",
+      "title": "Schedule",
+      "sentences": [
+        "Two engineers for about three weeks.",
+        "Start on 6 January."
+      ],
+      "explanation": "Timing.",
+      "sourceIds": [
+        "s-schedule.1"
+      ]
+    }
+  ],
+  "diagram": {
+    "nodes": [
+      {
+        "id": "enqueue",
+        "label": "Enqueue at 02:00",
+        "cardId": "queue"
+      },
+      {
+        "id": "render",
+        "label": "Render PDF",
+        "cardId": "stages"
+      },
+      {
+        "id": "send",
+        "label": "Send email",
+        "cardId": "stages"
+      },
+      {
+        "id": "retry",
+        "label": "Retry or mark failed",
+        "cardId": "workers"
+      }
+    ],
+    "edges": [
+      {
+        "from": "enqueue",
+        "to": "render"
+      },
+      {
+        "from": "render",
+        "to": "send"
+      },
+      {
+        "from": "send",
+        "to": "retry",
+        "label": "on failure"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "text": "Use PostgreSQL as the queue instead of Redis.",
+      "sourceIds": [
+        "s-decisions-needed.1"
+      ]
+    },
+    {
+      "text": "Keep failed jobs 90 days and completed ones 400 days.",
+      "sourceIds": [
+        "s-decisions-needed.2"
+      ]
+    }
+  ],
+  "risks": [
+    {
+      "text": "A duplicate send remains possible if the worker crashes before recording the message id.",
+      "sourceIds": [
+        "s-risks.1"
+      ]
+    },
+    {
+      "text": "The dashboard panel depends on the January metrics upgrade and might slip.",
+      "sourceIds": [
+        "s-risks.3"
+      ]
+    }
+  ],
+  "openQuestions": [
+    {
+      "text": "Who owns the morning alert, and how long are PDFs kept?",
+      "sourceIds": [
+        "s-open-questions.1"
+      ]
+    }
+  ]
+}

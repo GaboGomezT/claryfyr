@@ -1,0 +1,42 @@
+{
+  "name": "claryfyr",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Understand, annotate and approve an agent's Markdown plan in your browser.",
+  "keywords": [
+    "markdown",
+    "plan",
+    "review",
+    "coding-agent",
+    "text-to-speech",
+    "adhd",
+    "reading"
+  ],
+  "license": "MIT",
+  "author": "Gabriel Gomez",
+  "type": "module",
+  "bin": {
+    "claryfyr": "src/cli.js"
+  },
+  "files": [
+    "src",
+    "assets",
+    "docs",
+    "THIRD_PARTY.md"
+  ],
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "test": "node --test --test-timeout=30000 test/*.test.js",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "markdown-it": "^15.2.0",
+    "onnxruntime-node": "^1.31.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}
