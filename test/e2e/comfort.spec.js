@@ -227,3 +227,27 @@ test('each card type has its own accent in the badge and the progress bar', asyn
   await arrowTo(page, 'What is not included');
   expect(await look('.badge', 'color')).not.toBe(context);
 });
+
+test('the text is centred, with or without notes, and notes fit beside it', async ({ page, review }) => {
+  await review();
+  await arrowTo(page, 'What could go wrong');
+  const offset = () => page.evaluate(() => {
+    const box = document.querySelector('#screen').getBoundingClientRect();
+    return Math.abs((box.left + box.right) / 2 - document.documentElement.clientWidth / 2);
+  });
+  expect(await offset()).toBeLessThan(1);
+  await page.keyboard.press('j');
+  await page.keyboard.press('c');
+  await page.keyboard.type('Sure?');
+  await page.keyboard.press('Control+Enter');
+  await expect(card(page)).toHaveCount(1);
+  for (const width of [1170, 1280, 1600, 1100]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.waitForTimeout(300);
+    expect(await offset()).toBeLessThan(1);
+    const note = await card(page).boundingBox();
+    expect(note.width).toBeGreaterThan(195);
+    expect(note.x + note.width).toBeLessThanOrEqual(width - 8);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});

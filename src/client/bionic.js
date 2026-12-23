@@ -1,7 +1,10 @@
-/** How many leading letters of a word to embolden. */
+/**
+ * How many leading letters of a word to embolden: about a quarter, and none in
+ * short words. More than that makes the page heavy and nothing stands out.
+ */
 export function boldLength(word) {
   const length = [...word].length;
-  return length <= 3 ? 1 : Math.ceil(length * 0.45);
+  return length <= 3 ? 0 : Math.max(1, Math.floor(length * 0.25 + 0.25));
 }
 
 /** Split text into [value, bold] pieces. */
@@ -10,6 +13,7 @@ export function bionicPieces(text) {
   let last = 0;
   for (const match of text.matchAll(/\p{L}[\p{L}\p{M}'’]*/gu)) {
     const head = [...match[0]].slice(0, boldLength(match[0])).join('');
+    if (!head) continue;
     if (match.index > last) pieces.push([text.slice(last, match.index), false]);
     pieces.push([head, true]);
     last = match.index + head.length;

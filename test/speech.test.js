@@ -96,7 +96,7 @@ test('bionic text keeps the words intact', () => {
   const text = 'Revisión of 6,000 accounts.';
   const pieces = bionicPieces(text);
   assert.equal(pieces.map((p) => p[0]).join(''), text);
-  assert.deepEqual(pieces.filter((p) => p[1]).map((p) => p[0]), ['Revi', 'o', 'acco']);
+  assert.deepEqual(pieces.filter((p) => p[1]).map((p) => p[0]), ['Re', 'ac']); // about a quarter; short words stay plain
 });
 
 test('code spans in model text are separated from their backticks', () => {

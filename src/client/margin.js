@@ -5,7 +5,7 @@
 import { h } from './dom.js';
 import { kindOf } from './changes.js';
 
-export const WIDE = '(min-width: 1100px)';
+export const WIDE = '(min-width: 1170px)';
 const GAP = 10;
 
 /** Tops for notes that want to be at `wanted`, in order, without overlapping. */
