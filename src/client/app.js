@@ -20,7 +20,6 @@ let sections = new Map();
 let blocks = new Map(); // block id -> block, with its sectionId and position
 let digest = { status: 'pending' };
 let view = null;
-let saved = null;
 let settings = { bionic: false, focus: false, autoAdvance: false, rate: 1 };
 let screen = 'original';
 let cardIndex = 0;
@@ -32,7 +31,6 @@ let sentences = [];
 let cursor = 0;
 let ended = false;
 let revisions = null;
-let changedOnly = false; // going through just the changed cards
 let sentencePick = -1;
 const startedAt = Date.now();
 
@@ -54,8 +52,7 @@ const post = (path, body) => {
   queue = queue.then(() => api(path, body)).catch(() => {});
   return queue;
 };
-// Also before there is a guided view; lastCardId keeps the earlier position then.
-const saveState = () => !ended && post('state', { screen, cardId: lastCardId, viewed: [...viewed] });
+const saveState = () => !ended && post('state', { screen, viewed: [...viewed] });
 const saveSettings = () => post('settings', settings);
 
 /* ---------- notes ---------- */
@@ -396,16 +393,8 @@ const sourceLinks = (ids) =>
 
 /* ---------- screens ---------- */
 
-/** Indexes of the cards that cite something new since the last review. */
-function changedCards() {
-  if (!revisions || !view) return [];
-  const changed = new Set(revisions.changedBlocks);
-  return view.cards.flatMap((card, i) => (card.blocks.some((id) => changed.has(id)) ? [i] : []));
-}
-
 /** The screens that Back and Next go through, as [name, card index]. */
 function deck() {
-  if (changedOnly) return [...changedCards().map((i) => ['card', i]), ['decide', 0]];
   return [['warmup', 0], ...(view.diagram.nodes.length ? [['map', 0]] : []), ...view.cards.map((_, i) => ['card', i]), ['decide', 0]];
 }
 
@@ -422,13 +411,24 @@ const openCard = (id) => {
   if (index >= 0) show('card', index);
 };
 
+/** Remember the guided screen, so that "Guided read" goes back to it. */
+function leaveGuided() {
+  if (!['original', 'changes'].includes(screen)) returnTo = { screen, cardIndex };
+}
+
+function openChanges() {
+  leaveGuided();
+  show('changes');
+}
+
 function openFull(blockId) {
-  if (screen !== 'original') returnTo = { screen, cardIndex };
+  leaveGuided();
   show('original', 0, blockId);
 }
 
-function closeFull() {
-  if (!view && returnTo?.screen !== 'changes') return;
+function openGuided() {
+  if (!view) return;
+  $('banner').hidden = true;
   if (returnTo) show(returnTo.screen, returnTo.cardIndex);
   else show('warmup');
 }
@@ -437,21 +437,7 @@ const renderers = {
   original: () =>
     [...sections.values()].map((s) => h('section', { class: 'source', id: `source-${s.id}`, tabindex: '-1' }, originalOf(s))),
 
-  changes: () =>
-    h('div', { class: 'readable' },
-      renderChanges({
-        revisions,
-        sections,
-        originalOf,
-        actions: [
-          changedCards().length
-            ? h('button', { type: 'button', class: 'primary', onclick: () => { changedOnly = true; goTo(0); } }, `Go through the changed cards (${changedCards().length})`)
-            : null,
-          view ? h('button', { type: 'button', onclick: () => show('warmup') }, 'Guided read from the start') : null,
-          h('button', { type: 'button', onclick: () => openFull() }, 'Full original'),
-        ],
-      }),
-    ),
+  changes: () => h('div', { class: 'readable changes' }, renderChanges({ revisions, sections, originalOf })),
 
   warmup: () => {
     const { about, why, decisionNeeded, terms } = view.warmup;
@@ -590,7 +576,6 @@ function show(name, index = 0, blockId) {
   screen = name;
   cardIndex = index;
   sentencePick = -1;
-  if (name === 'warmup' || name === 'map' || (name === 'card' && !changedCards().includes(index))) changedOnly = false;
   notes.reset();
   if (name === 'card') lastCardId = view.cards[index].id;
 
@@ -649,8 +634,8 @@ function changedSince({ decision, at }) {
 /** Header, progress and footer for the current screen. */
 function chrome() {
   const full = screen === 'original';
-  $('full-link').textContent = full && view ? 'Guided read' : 'Full original';
-  $('full-link').disabled = full && !view;
+  $('full-link').hidden = full;
+  $('guided-link').hidden = !view || !(full || screen === 'changes');
   // Only where a read begins: further on it would be a distraction.
   $('changes-note').hidden = !revisions || !['original', 'warmup'].includes(screen);
   $('focus').setAttribute('aria-pressed', String(settings.focus));
@@ -674,11 +659,10 @@ function chrome() {
   const cards = screens.filter(([name]) => name === 'card').map(([, index]) => index);
   const at = screen === 'card' ? cards.indexOf(cardIndex) : screen === 'decide' ? cards.length : 0;
   const minutes = Math.ceil(cards.slice(at).reduce((sum, i) => sum + view.cards[i].words, 0) / view.wordsPerMinute);
-  const what = changedOnly ? 'changed' : 'cards';
   $('progress').textContent =
-    screen === 'card' ? `${at + 1} of ${cards.length}${changedOnly ? ' changed' : ''} · ${Math.max(1, minutes)} min left`
+    screen === 'card' ? `${at + 1} of ${cards.length} · ${Math.max(1, minutes)} min left`
     : screen === 'decide' ? 'Decide'
-    : `${cards.length} ${what} · ${view.minutes} min`;
+    : `${cards.length} cards · ${view.minutes} min`;
 }
 
 const anyHidden = (original) => original.hidden || Boolean(original.querySelector('[hidden]'));
@@ -711,7 +695,7 @@ function end(message) {
   notes.reset();
   ended = true;
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
-  for (const id of ['banner', 'warning', 'sent-notice', 'dock', 'meter', 'picker', 'full-link', 'changes-note']) $(id).hidden = true;
+  for (const id of ['banner', 'warning', 'sent-notice', 'dock', 'meter', 'picker', 'full-link', 'guided-link', 'changes-note']) $(id).hidden = true;
   $('follow').hidden = true;
   $('screen').replaceChildren(h('h2', {}, message), h('p', {}, 'The review has ended. You can close this tab and go back to the terminal.'));
 }
@@ -770,30 +754,10 @@ function enterGuided(arrivedLater) {
   view = digest.view;
   document.documentElement.lang = view.language;
   loadVoices();
-  const card = view.cards.find((c) => c.id === saved?.cardId);
-  if (card) lastCardId = card.id;
-  if (screen === 'changes') show('changes'); // now it can offer the changed cards
-
-  const resume = () => {
-    $('banner').hidden = true;
-    openCard(card.id);
-  };
-  const start = () => {
-    $('banner').hidden = true;
-    show('warmup');
-  };
-  if (card) {
-    if (!arrivedLater) show('warmup');
-    else chrome();
-    banner(['Last read: “', ...inline(card.title), '”'], [['Resume', resume], ['Start over', start]]);
-    $('banner').querySelector('button').focus();
-  } else if (arrivedLater) {
-    // Don't pull the page away from someone who is reading it.
-    chrome();
-    banner('The guided read is ready.', [['Start guided read', start]]);
-  } else {
-    start();
-  }
+  if (!arrivedLater) return show('warmup');
+  // Don't pull the page away from someone who is reading it.
+  chrome();
+  banner('The guided read is ready.', [['Start guided read', openGuided]]);
 }
 
 async function poll() {
@@ -833,7 +797,7 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--dock-h', 
 
 /* ---------- controls ---------- */
 
-const toggleFull = () => (screen === 'original' ? closeFull() : openFull(screen === 'card' ? view.cards[cardIndex].sourceIds[0] : undefined));
+const toggleFull = () => (screen === 'original' ? openGuided() : openFull(screen === 'card' ? view.cards[cardIndex].sourceIds[0] : undefined));
 
 function toggleSetting(key) {
   settings[key] = !settings[key];
@@ -860,6 +824,7 @@ function toggleAudio() {
 
 $('screen').addEventListener('drawn', () => paintNotes());
 $('full-link').addEventListener('click', toggleFull);
+$('guided-link').addEventListener('click', openGuided);
 $('focus').addEventListener('click', () => toggleSetting('focus'));
 $('bionic').addEventListener('click', () => toggleSetting('bionic'));
 function openHelp() {
@@ -870,7 +835,7 @@ function openHelp() {
 }
 
 $('help-open').addEventListener('click', openHelp);
-$('changes-open').addEventListener('click', () => show('changes'));
+$('changes-open').addEventListener('click', openChanges);
 $('theme').addEventListener('change', (e) => {
   settings.theme = e.target.value;
   saveSettings();
@@ -948,7 +913,7 @@ document.addEventListener('keydown', (event) => {
   else if (key === 'a') view && toggleFull();
   else if (key === 'd') toggleSetting('focus');
   else if (key === 'b') toggleSetting('bionic');
-  else if (key === 'w' && revisions) show('changes');
+  else if (key === 'w' && revisions) openChanges();
   else if (key === '.' || key === ',') pickSentence(key === '.' ? 1 : -1);
   else if (!notes.key(key)) return;
   event.preventDefault();
@@ -970,9 +935,7 @@ async function start() {
   sections = new Map(session.sections.map((s) => [s.id, s]));
   const ordered = session.sections.flatMap((s) => s.blocks.map((b) => ({ ...b, sectionId: s.id })));
   blocks = new Map(ordered.map((b, position) => [b.id, { ...b, position }]));
-  saved = session.state;
-  viewed = new Set(saved?.viewed);
-  lastCardId = saved?.cardId;
+  viewed = new Set(session.state?.viewed);
   settings = { ...settings, ...session.settings };
   digest = session.digest;
   revisions = session.revisions;

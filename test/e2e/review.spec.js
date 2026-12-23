@@ -131,7 +131,7 @@ test('focus guide and bionic text change the look, not the words', async ({ page
   await expect(page.locator('b.bi')).toHaveCount(0);
 });
 
-test('rerunning offers Resume at the right card; an edited plan starts fresh', async ({ page, review, home }) => {
+test('every run starts at the beginning, with nothing to choose first', async ({ page, review, home }) => {
   const plan = join(home, 'plan.md');
   writeFileSync(plan, readFileSync(planFile));
   const first = await review({ plan });
@@ -142,9 +142,8 @@ test('rerunning offers Resume at the right card; an edited plan starts fresh', a
   expect(first.stdout).toBe('');
 
   const second = await review({ plan });
-  await expect(page.locator('#banner')).toContainText('Last read: “Render, then send”');
-  await page.keyboard.press('Enter');
-  await expect(title(page)).toHaveText('Render, then send');
+  await expect(title(page)).toHaveText('Before you read');
+  await expect(page.locator('#banner')).toBeHidden();
   second.child.kill('SIGINT');
   await second.exit;
 
@@ -396,8 +395,7 @@ test('what was read while there was no summary is remembered, with the earlier c
   expect(await failed.exit).toBe(0);
 
   await review();
-  await expect(page.locator('#banner')).toContainText('Last read: “Render, then send”');
-  await page.locator('#banner').getByRole('button', { name: 'Start over' }).click();
+  await expect(title(page)).toHaveText('Before you read');
   await arrowTo(page, 'Decide');
   await expect(page.locator('#unread')).toContainText('Acceptance');
   await expect(page.locator('#unread')).not.toContainText('Rollback');

@@ -22,6 +22,11 @@ export function bionicPieces(text) {
   return pieces;
 }
 
+// Only the plan and the guided read, not the page's own labels or the reader's
+// notes; and not text that is bold already, where the start would look lighter.
+const WHERE = '[data-block],[data-gen],.captions p';
+const NOT = 'pre,code,.no-read,.margin-note,.feedback,strong,b:not(.bi),h1,h2,h3,h4,h5,h6,dt,th,.lead,.ask p,.explanation';
+
 export function setBionic(root, on) {
   for (const bold of root.querySelectorAll('b.bi')) bold.replaceWith(...bold.childNodes);
   root.normalize();
@@ -30,7 +35,7 @@ export function setBionic(root, on) {
   const nodes = [];
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const parent = node.parentElement;
-    if (parent.closest('.readable') && !parent.closest('pre,code,.no-read')) nodes.push(node);
+    if (parent.closest(WHERE) && !parent.closest(NOT)) nodes.push(node);
   }
   for (const node of nodes) {
     node.replaceWith(

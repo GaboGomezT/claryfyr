@@ -33,7 +33,7 @@ function assets() {
     '/styles.css': [client('styles.css'), 'text/css; charset=utf-8'],
     '/logo.svg': [fileURLToPath(new URL('../assets/logo.svg', import.meta.url)), 'image/svg+xml'],
   };
-  const scripts = ['app.js', 'sentences.js', 'speech.js', 'bionic.js', 'diagram.js', 'inline.js', 'repeats.js', 'viewed.js', 'canon.js', 'labels.js', 'notes.js', 'annotate.js', 'changes.js', 'dom.js', 'follow.js', 'margin.js', 'layout.js', 'natural.js'];
+  const scripts = ['app.js', 'sentences.js', 'speech.js', 'bionic.js', 'diagram.js', 'inline.js', 'repeats.js', 'viewed.js', 'canon.js', 'labels.js', 'notes.js', 'annotate.js', 'changes.js', 'dom.js', 'follow.js', 'margin.js', 'layout.js', 'natural.js', 'diff.js'];
   for (const name of scripts) {
     files[`/${name}`] = [client(name), JS];
   }
@@ -81,7 +81,6 @@ export async function startServer({ plan, name, loadDigest, store, voice = null,
   function sanitizeState(body) {
     return {
       screen: SCREENS.has(body.screen) ? body.screen : 'original',
-      cardId: clip(body.cardId, 40),
       viewed: Array.isArray(body.viewed) ? [...new Set(body.viewed.filter((id) => blockIds.has(id)))] : [],
     };
   }

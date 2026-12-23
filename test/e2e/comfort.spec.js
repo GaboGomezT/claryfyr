@@ -186,7 +186,8 @@ test('every dock control works while audio plays, wherever the page is scrolled'
   await expect(page.locator('h2.screen-title')).toHaveText('How to roll back');
   await page.locator('#back').click();
   await page.keyboard.press('a');
-  await expect(page.locator('#full-link')).toHaveText('Guided read');
+  await expect(page.locator('#guided-link')).toBeVisible();
+  await expect(page.locator('#full-link')).toBeHidden();
 });
 
 /** WCAG contrast between two CSS colours. */

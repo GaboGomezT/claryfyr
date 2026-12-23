@@ -255,20 +255,32 @@ test('an edited plan shows what changed, with the earlier notes', async ({ page,
   await page.keyboard.press('ArrowLeft');
   await page.getByRole('button', { name: 'See what changed' }).click();
   await expect(title(page)).toHaveText('What changed since your last review');
-  for (const heading of ['Edited: Risks', 'Added: Alerts', 'Removed: Schedule', 'Notes on unchanged sections']) {
-    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
-  }
-  await expect(page.getByRole('heading', { name: /^(Edited|Added|Removed):/ })).toHaveCount(3);
+  await expect(page.locator('#screen button')).toHaveCount(0); // nothing to work out here
+  await expect(page.locator('.change .what')).toHaveText(['Edited', 'Added', 'Removed']);
+  const risks = page.locator('[data-changed="s-risks"]');
+  await expect(risks.locator('del.diff')).toHaveText('and might slip');
+  await expect(risks.locator('ins.diff')).toHaveText('due on 20 January');
+  await expect(page.locator('.removed-section .removed')).toContainText('Schedule');
   await expect(page.locator('.feedback')).toHaveCount(2);
   await expect(page.locator('.feedback').first()).toContainText('Give a date.');
   await expect(page.locator('.feedback').last()).toContainText('Note on the goal.');
-  await expect(page.locator('.previous').first()).toContainText('might slip');
 
-  await page.getByRole('button', { name: 'Go through the changed cards (1)' }).click();
-  await expect(title(page)).toHaveText('What could go wrong');
-  await expect(page.locator('#progress')).toContainText('1 of 1 changed');
-  await page.keyboard.press('ArrowRight');
-  await expect(title(page)).toHaveText('Decide');
+  // The reader's notes and the page's own words are never bionic.
+  await page.keyboard.press('b');
+  await expect(risks.locator('b.bi').first()).toBeAttached();
+  await expect(page.locator('.feedback b.bi, .what b.bi, .screen-title b.bi, strong b.bi, del b.bi')).toHaveCount(0);
+
+  // Removed words are not part of what can be quoted.
+  await risks.locator('ins.diff').click({ clickCount: 3 });
+  await page.keyboard.press('c');
+  await expect(page.locator('#editor-quote')).toContainText('due on 20 January');
+  await expect(page.locator('#editor-quote')).not.toContainText('might slip');
+  await page.locator('#editor-discard').click();
+
+  await expect(page.locator('header button:visible')).toHaveText(['Guided read', 'Full original']);
+  await page.getByRole('button', { name: 'Guided read' }).click();
+  await expect(title(page)).toHaveText('Before you read');
+  await expect(page.locator('header button:visible')).toHaveText(['See what changed', 'Full original'].reverse());
   await page.keyboard.press('w');
   await expect(title(page)).toHaveText('What changed since your last review');
 });

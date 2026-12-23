@@ -76,34 +76,78 @@ function certainMatches(before, after) {
 // Old text is for reading only: not tracked, not annotatable.
 const inert = (html) => html.replace(/ data-(?:block|anchor|lines)="[^"]*"/g, '');
 
+/** How much two blocks share, from 0 to 1: the words of both among all words. */
+function likeness(a, b) {
+  if (a.type !== b.type) return 0;
+  const count = (block) => block.source.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const left = count(a);
+  const rest = count(b);
+  const total = left.length + rest.length;
+  let shared = 0;
+  for (const word of left) {
+    const at = rest.indexOf(word);
+    if (at < 0) continue;
+    rest.splice(at, 1);
+    shared++;
+  }
+  return total ? (2 * shared) / total : 0;
+}
+
+/**
+ * What happened to each block of a section, in reading order: { id } for one that
+ * is the same, { id, was } edited, { id, added }, and { was } for one removed.
+ */
+function compareBlocks(before, after) {
+  // The best way to line both up: the same text counts most, then similar text.
+  const width = after.length + 1;
+  const score = Array((before.length + 1) * width).fill(0);
+  const gain = before.map((a) => after.map((b) => {
+    if (a.source === b.source) return 2;
+    const like = likeness(a, b);
+    return like >= 0.4 ? like : 0;
+  }));
+  for (let i = before.length - 1; i >= 0; i--) {
+    for (let j = after.length - 1; j >= 0; j--) {
+      const pair = gain[i][j] ? gain[i][j] + score[(i + 1) * width + j + 1] : 0;
+      score[i * width + j] = Math.max(pair, score[(i + 1) * width + j], score[i * width + j + 1]);
+    }
+  }
+  const result = [];
+  let i = 0;
+  let j = 0;
+  while (i < before.length || j < after.length) {
+    const here = score[i * width + j];
+    if (i < before.length && j < after.length && gain[i][j] && here === gain[i][j] + score[(i + 1) * width + j + 1]) {
+      result.push(gain[i][j] === 2 ? { id: after[j].id } : { id: after[j].id, was: inert(before[i].html) });
+      i++;
+      j++;
+    } else if (i < before.length && (j === after.length || here === score[(i + 1) * width + j])) result.push({ was: inert(before[i++].html) });
+    else result.push({ id: after[j++].id, added: true });
+  }
+  return result;
+}
+
 /** Null when there is nothing earlier to compare with, or nothing changed. */
 export function compareWithHistory(plan, history) {
   const { last, unsent } = history;
   const base = last ?? unsent;
   if (!base || base.hash === plan.hash) return null;
   const old = parsePlan(base.text);
-  const oldHtml = new Map(renderSections(old).map((s) => [s.id, inert(s.html)]));
+  const rendered = new Map(renderSections(old).map((s) => [s.id, s]));
   const { pairs, removed } = pairSections(old.sections, plan.sections);
   const heading = (s) => s.heading || 'Introduction';
 
   const added = [];
   const edited = [];
-  const changedBlocks = [];
   for (const section of plan.sections) {
     const before = pairs.get(section);
     if (!before) {
       added.push(section.id);
-      changedBlocks.push(...section.blocks.map((b) => b.id));
       continue;
     }
-    if (body(before) === body(section) && pathKey(before) === pathKey(section)) continue;
-    edited.push({ id: section.id, oldHtml: oldHtml.get(before.id) });
-    // Text that now appears more often is new somewhere: flag each copy of it,
-    // as there is no telling which one was added.
-    const count = (blocks, source) => blocks.filter((b) => b.source === source).length;
-    const fresh = section.blocks.filter((b) => count(section.blocks, b.source) > count(before.blocks, b.source));
-    // If text was only taken away, every block of the section is worth a look.
-    changedBlocks.push(...(fresh.length ? fresh : section.blocks).map((b) => b.id));
+    const renamed = heading(before) !== heading(section);
+    if (body(before) === body(section) && !renamed) continue;
+    edited.push({ id: section.id, blocks: compareBlocks(rendered.get(before.id).blocks, section.blocks), ...(renamed && { oldHeading: heading(before) }) });
   }
 
   // Each note is located from the version it was written against.
@@ -124,8 +168,7 @@ export function compareWithHistory(plan, history) {
     at: base.at ?? null,
     added,
     edited,
-    removed: removed.map((s) => ({ id: s.id, heading: heading(s), html: oldHtml.get(s.id) })),
-    changedBlocks,
+    removed: removed.map((s) => ({ id: s.id, heading: heading(s), html: inert(rendered.get(s.id).html) })),
     feedback: [
       ...feedback(base.annotations, old, Boolean(base.decision)),
       ...(stale ? feedback(stale.annotations, parsePlan(stale.text), false) : []),

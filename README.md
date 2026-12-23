@@ -149,7 +149,7 @@ and images as their address.
 **Downloaded:** if you agree, the voice model, once, from `huggingface.co`, at a
 pinned revision with checked hashes. Hugging Face sees an ordinary file request.
 
-**Stored** in `~/.claryfyr/`, readable only by you: summaries, reading position,
+**Stored** in `~/.claryfyr/`, readable only by you: summaries, what you've read,
 settings, your notes, a copy of each plan you annotated or decided on (to show
 later what changed), and the voice model. Delete the folder to remove it all.
 Data from the tool's earlier name (`~/.plan-review`) is moved there once.

@@ -17,9 +17,10 @@ test('exactly the added, removed and edited sections are reported, with earlier 
   assert.deepEqual(found.edited.map((e) => e.id), ['s-edit', 's-trim']);
   assert.deepEqual(found.removed.map((s) => s.heading), ['Drop']);
   assert.match(found.removed[0].html, /gone &lt;b&gt;/);
-  assert.doesNotMatch(found.edited[0].oldHtml, /data-/);
-  // Only new text counts, unless a section just lost some.
-  assert.deepEqual(found.changedBlocks, ['s-new.1', 's-edit.2', 's-trim.1']);
+  assert.doesNotMatch(JSON.stringify(found.edited), /data-/);
+  // Too different to be an edit of the same block: one removed, one added.
+  assert.deepEqual(found.edited[0].blocks, [{ id: 's-edit.1' }, { was: '<p>second</p>\n' }, { id: 's-edit.2', added: true }]);
+  assert.deepEqual(found.edited[1].blocks, [{ id: 's-trim.1' }, { was: '<p>remove me</p>\n' }]);
   assert.deepEqual(found.feedback.map((n) => [n.comment, n.currentSection, n.sent]), [['a', 's-edit', true], ['b', null, true], ['c', 's-keep', true]]);
 });
 
@@ -85,9 +86,17 @@ test('unsent notes are located from their own version, or left unmatched', () =>
   ]);
 });
 
-test('a second copy of an existing block counts as changed', () => {
+test('blocks are lined up: the same, edited, added or removed', () => {
+  const before = '# A\n\n- keep\n- send it to the billing team\n- drop this\n\nEnd.\n';
+  const after = '# A\n\n- keep\n- a new one\n- send it to the payments team\n\nEnd.\n';
+  const [{ blocks }] = compareWithHistory(parsePlan(after), { last: { hash: parsePlan(before).hash, text: before, annotations: [] } }).edited;
+  assert.deepEqual(blocks.map((b) => (b.added ? 'added' : b.was ? (b.id ? 'edited' : 'removed') : 'same')), ['same', 'added', 'edited', 'removed', 'same']);
+  assert.match(blocks[2].was, /billing/);
+});
+
+test('a second copy of an existing block counts as added', () => {
   const before = '# A\n\nsame\n\nold\n';
   const after = '# A\n\nsame\n\nedited\n\nsame\n';
   const found = compareWithHistory(parsePlan(after), { last: { hash: parsePlan(before).hash, text: before, annotations: [] } });
-  assert.deepEqual(found.changedBlocks, ['s-a.1', 's-a.2', 's-a.3']);
+  assert.equal(found.edited[0].blocks.filter((b) => b.added).length, 2);
 });

@@ -2,7 +2,7 @@
 :root {
   --scheme: light; color-scheme: light;
   --bg: #f8f4eb; --surface: #fffdf8; --text: #1f1d26; --muted: #56526a; --dim: #6a6678; --line: #d9cfbc; --edge: #b9ae99;
-  --accent: #8a4b00; --on-accent: #fff8ec; --highlight: #ffe0a6; --tint: #efe6fb; --violet: #6d3fb3; --delete: #a8331f;
+  --accent: #8a4b00; --on-accent: #fff8ec; --highlight: #ffe0a6; --tint: #efe6fb; --violet: #6d3fb3; --delete: #a8331f; --ins-bg: #cdeedd; --del-bg: #f9dcd6;
   --shadow: 0 1px 0 #e4d9c3, 0 16px 34px -22px #5b432a99;
   --t-context: #1d5f99; --t-step: #1f6a5c; --t-decision: #8a4b00; --t-risk: #a8331f; --t-scope: #6d3fb3; --t-test: #3d6b1c; --note-tint: #e9defa;
 }
@@ -10,7 +10,7 @@
   :root:not([data-theme='light']) {
     --scheme: dark; color-scheme: dark;
     --bg: #12141c; --surface: #1a1e2a; --text: #f0ede3; --muted: #a9afc2; --dim: #8b91a8; --line: #2c3244; --edge: #4a5270;
-    --accent: #ffb454; --on-accent: #14161f; --highlight: #493a27; --tint: #2a2540; --violet: #c9a2ff; --delete: #ff9d8a;
+    --accent: #ffb454; --on-accent: #14161f; --highlight: #493a27; --tint: #2a2540; --violet: #c9a2ff; --delete: #ff9d8a; --ins-bg: #1d4238; --del-bg: #4a2a2c;
     --shadow: 0 20px 50px -24px #000;
     --t-context: #7cc4ff; --t-step: #74d3c4; --t-decision: #ffb454; --t-risk: #ff9d8a; --t-scope: #c9a2ff; --t-test: #a8df8e; --note-tint: #382f58;
   }
@@ -18,7 +18,7 @@
 :root[data-theme='dark'] {
   --scheme: dark; color-scheme: dark;
   --bg: #12141c; --surface: #1a1e2a; --text: #f0ede3; --muted: #a9afc2; --dim: #8b91a8; --line: #2c3244; --edge: #4a5270;
-  --accent: #ffb454; --on-accent: #14161f; --highlight: #493a27; --tint: #2a2540; --violet: #c9a2ff; --delete: #ff9d8a;
+  --accent: #ffb454; --on-accent: #14161f; --highlight: #493a27; --tint: #2a2540; --violet: #c9a2ff; --delete: #ff9d8a; --ins-bg: #1d4238; --del-bg: #4a2a2c;
   --shadow: 0 20px 50px -24px #000;
   --t-context: #7cc4ff; --t-step: #74d3c4; --t-decision: #ffb454; --t-risk: #ff9d8a; --t-scope: #c9a2ff; --t-test: #a8df8e; --note-tint: #382f58;
 }
@@ -167,7 +167,6 @@ section.source:focus-visible { outline: 1px dashed var(--edge); outline-offset: 
 /* The focus guide: the rest steps back, but stays readable. */
 body.focusing main .readable .s:not(.current), body.focusing main .readable pre { color: var(--dim); }
 b.bi { font-weight: 600; }
-.explanation b.bi { font-weight: 750; } /* already semi-bold */
 
 /* ---------- notes ---------- */
 /* A tint and a bar in the margin mark a note; the underline waits for a hover. */
@@ -217,7 +216,20 @@ textarea { width: 100%; font: inherit; color: var(--text); background: var(--bg)
 #notes-list li { border-top: 1px solid var(--line); padding-top: 10px; }
 #notes-list p { margin: 6px 0; white-space: pre-wrap; }
 .feedback li { border-left: 3px solid var(--violet); padding-left: 12px; margin: 10px 0; white-space: pre-wrap; font-size: 0.9em; }
-.previous { border-left: 3px dashed var(--edge); padding-left: 14px; color: var(--muted); }
+/* What changed: read as normal text, with the edits in it. Strike-through and underline, not just colour. */
+ins.diff { background: var(--ins-bg); text-decoration: underline 2px var(--t-step); text-underline-offset: 4px; border-radius: 4px; padding: 1px 3px; }
+del.diff { background: var(--del-bg); color: var(--delete); text-decoration: line-through; border-radius: 4px; padding: 1px 3px; margin-right: 4px; }
+.legend { margin-bottom: 0; }
+.change { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--line); }
+.change .what { margin: 0; font-size: 14px; font-weight: 600; color: var(--accent); }
+.change .what + * > :first-child { margin-top: 0.2em; }
+.added-section .what { color: var(--t-step); }
+.removed-section .what { color: var(--delete); }
+.added-section > .readable { border-left: 3px solid var(--t-step); margin-left: -15px; padding-left: 12px; }
+.changes p.added, .changes li.added { background: var(--ins-bg); border-radius: 4px; }
+.changes .removed { color: var(--delete); text-decoration: line-through; }
+.changes li.removed, .changes li.gap { list-style: none; }
+.gap { margin: 6px 0; color: var(--muted); }
 
 /* ---------- diagrams ---------- */
 .figure { position: relative; margin: 26px 0; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--type, var(--accent)); border-radius: 16px; box-shadow: var(--shadow); --lit: var(--type, var(--accent)); }

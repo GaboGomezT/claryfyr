@@ -69,12 +69,12 @@ test('state is validated and returned on the next run', async (t) => {
   const { server, store } = await start(t);
   await call(server, '/api/state', {
     method: 'POST',
-    body: JSON.stringify({ screen: 'card', cardId: 'queue', viewed: ['s-risks.1', 's-risks', 'bogus'], extra: 1 }),
+    body: JSON.stringify({ screen: 'card', viewed: ['s-risks.1', 's-risks', 'bogus'], extra: 1 }),
   });
   const again = await startServer({ plan: samplePlan(), name: 'p.md', loadDigest: async () => sampleDigest(), store });
   t.after(() => again.close());
   const session = JSON.parse((await call(again, '/api/session')).body);
-  assert.deepEqual(session.state, { screen: 'card', cardId: 'queue', viewed: ['s-risks.1'] });
+  assert.deepEqual(session.state, { screen: 'card', viewed: ['s-risks.1'] });
 });
 
 test('the original is served while the digest is pending or failed, and Retry works', async (t) => {

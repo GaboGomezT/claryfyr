@@ -10,7 +10,7 @@ function textNodes(element) {
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   const nodes = [];
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (!node.parentElement.closest('.margin-note')) nodes.push(node); // notes aren't the text
+    if (!node.parentElement.closest('.margin-note, del.diff')) nodes.push(node); // neither is the plan's text
   }
   return nodes;
 }
