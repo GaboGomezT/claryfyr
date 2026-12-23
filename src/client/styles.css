@@ -1,16 +1,17 @@
-/* Night desk, and the same design on a warm light desk. */
+/* Night desk, and the same design on white. The amber of the buttons is too light
+   for text on white, so --primary is for fills and --accent for text and lines. */
 :root {
   --scheme: light; color-scheme: light;
-  --bg: #f8f4eb; --surface: #fffdf8; --text: #1f1d26; --muted: #56526a; --dim: #6a6678; --line: #d9cfbc; --edge: #b9ae99;
-  --accent: #8a4b00; --on-accent: #fff8ec; --highlight: #ffe0a6; --tint: #efe6fb; --violet: #6d3fb3; --delete: #a8331f; --ins-bg: #cdeedd; --del-bg: #f9dcd6;
-  --shadow: 0 1px 0 #e4d9c3, 0 16px 34px -22px #5b432a99;
-  --t-context: #1d5f99; --t-step: #1f6a5c; --t-decision: #8a4b00; --t-risk: #a8331f; --t-scope: #6d3fb3; --t-test: #3d6b1c; --note-tint: #e9defa;
+  --bg: #fcfcfd; --surface: #ffffff; --text: #14161f; --muted: #53586a; --dim: #616677; --line: #e2e4ea; --edge: #b4b8c4;
+  --accent: #9a5200; --primary: #ffb454; --on-primary: #14161f; --highlight: #ffdf9e; --tint: #fff1da; --violet: #6d3fb3; --delete: #a8331f; --ins-bg: #cdeedd; --del-bg: #f9dcd6;
+  --shadow: 0 16px 34px -22px #14161f66;
+  --t-context: #1d5f99; --t-step: #1f6a5c; --t-decision: #9a5200; --t-risk: #a8331f; --t-scope: #6d3fb3; --t-test: #3d6b1c; --note-tint: #ebe1fb;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --scheme: dark; color-scheme: dark;
     --bg: #12141c; --surface: #1a1e2a; --text: #f0ede3; --muted: #a9afc2; --dim: #8b91a8; --line: #2c3244; --edge: #4a5270;
-    --accent: #ffb454; --on-accent: #14161f; --highlight: #493a27; --tint: #2a2540; --violet: #c9a2ff; --delete: #ff9d8a; --ins-bg: #1d4238; --del-bg: #4a2a2c;
+    --accent: #ffb454; --primary: #ffb454; --on-primary: #14161f; --highlight: #493a27; --tint: #2a2540; --violet: #c9a2ff; --delete: #ff9d8a; --ins-bg: #1d4238; --del-bg: #4a2a2c;
     --shadow: 0 20px 50px -24px #000;
     --t-context: #7cc4ff; --t-step: #74d3c4; --t-decision: #ffb454; --t-risk: #ff9d8a; --t-scope: #c9a2ff; --t-test: #a8df8e; --note-tint: #382f58;
   }
@@ -18,7 +19,7 @@
 :root[data-theme='dark'] {
   --scheme: dark; color-scheme: dark;
   --bg: #12141c; --surface: #1a1e2a; --text: #f0ede3; --muted: #a9afc2; --dim: #8b91a8; --line: #2c3244; --edge: #4a5270;
-  --accent: #ffb454; --on-accent: #14161f; --highlight: #493a27; --tint: #2a2540; --violet: #c9a2ff; --delete: #ff9d8a; --ins-bg: #1d4238; --del-bg: #4a2a2c;
+  --accent: #ffb454; --primary: #ffb454; --on-primary: #14161f; --highlight: #493a27; --tint: #2a2540; --violet: #c9a2ff; --delete: #ff9d8a; --ins-bg: #1d4238; --del-bg: #4a2a2c;
   --shadow: 0 20px 50px -24px #000;
   --t-context: #7cc4ff; --t-step: #74d3c4; --t-decision: #ffb454; --t-risk: #ff9d8a; --t-scope: #c9a2ff; --t-test: #a8df8e; --note-tint: #382f58;
 }
@@ -72,8 +73,8 @@ button, select, summary {
 button:hover:not(:disabled), select:hover, summary:hover { background: var(--tint); border-color: var(--accent); }
 button:active:not(:disabled), summary:active { background: var(--highlight); }
 button:disabled { opacity: 0.45; cursor: default; }
-button[aria-pressed='true'], button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-button.primary:hover:not(:disabled), button[aria-pressed='true']:hover { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 3px var(--highlight); }
+button[aria-pressed='true'], button.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+button.primary:hover:not(:disabled), button[aria-pressed='true']:hover { background: var(--primary); color: var(--on-primary); box-shadow: 0 0 0 3px var(--highlight); }
 button kbd { margin-left: 4px; }
 /* Quiet controls read as links; the whole 44px shape is still clickable. */
 button.quiet { border-color: transparent; background: transparent; color: var(--muted); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; padding-inline: 6px; text-align: left; }
