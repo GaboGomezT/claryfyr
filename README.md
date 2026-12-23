@@ -14,6 +14,10 @@ screen. You comment, approve or ask for changes, and the agent gets your answer.
 You don't run it yourself. You [set it up once](#set-it-up-with-your-agent) by
 pasting a prompt into your agent.
 
+[![Watch the demo: a long plan on one side, the same plan made clear on the other](docs/demo.jpg)](https://youtu.be/3sz6fhj_3xI)
+
+**[Watch the demo](https://youtu.be/3sz6fhj_3xI)** (1 minute)
+
 | Dark | Light |
 | --- | --- |
 | ![A card with its diagram, dark theme](docs/card-dark.png) | ![A card with its diagram, light theme](docs/card-light.png) |
