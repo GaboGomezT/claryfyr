@@ -18,8 +18,9 @@ const USAGE = `Usage: claryfyr FILE [options]
        claryfyr - [options]           read the plan from stdin
 
 Opens a local web page for reading and annotating a Markdown plan, waits for the
-reviewer to decide, and prints the decision and notes on stdout. Run it in the
-foreground with no timeout.
+reviewer to decide, and prints the decision and notes on stdout. An AI model
+first makes the guided read, usually in about a minute; the page says when it's ready.
+It can run for a long time: give it no timeout, and only exit code 0 is a decision.
 
 Options:
   --no-open            do not open a browser; use the URL printed on stderr
@@ -199,6 +200,7 @@ async function main(argv) {
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => finish('cancelled'));
 
   log(`Review the plan at ${server.url}`);
+  if (!fixed) log('The guided read usually takes about a minute to make. The page says when it is ready.');
   log('Waiting for your decision. Ctrl+C cancels.');
   if (!options['no-open']) openBrowser(server.url);
 

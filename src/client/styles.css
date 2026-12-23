@@ -199,7 +199,18 @@ b.bi { font-weight: 600; }
 
 /* ---------- messages and dialogs ---------- */
 #banner, #sent-notice, #warning { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; padding: 12px 16px; font-size: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-#banner.error, #sent-notice { border: 2px solid var(--accent); }
+#banner.error, #banner.ready, #sent-notice { border: 2px solid var(--accent); }
+/* Follows a reader who has scrolled down the original while waiting. */
+#banner.ready { position: sticky; top: 8px; z-index: 5; justify-content: space-between; box-shadow: var(--shadow); }
+#banner.pending { align-items: flex-start; gap: 6px 14px; padding: 18px; border: 2px solid var(--accent); }
+.wait { flex: 1 1 calc(100% - 120px); min-width: 0; line-height: 1.5; }
+.wait p { margin: 0 0 6px; }
+.wait-title { font-size: 19px; font-weight: 600; }
+#wait-time { font-variant-numeric: tabular-nums; }
+#banner.pending button { margin-left: 32px; }
+.spinner { flex: none; width: 24px; height: 24px; margin-top: 2px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; }
+.wait-bar { height: 6px; margin-top: 12px; overflow: hidden; background: var(--line); border-radius: 3px; }
+.wait-bar i { display: block; width: 35%; height: 100%; background: var(--accent); border-radius: 3px; }
 /* The offer of the natural voice sits above the dock, where Listen was pressed. */
 #voice-ask { position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: calc(var(--dock-h, 80px) + 26px); margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 18px; font-size: 16px; background: var(--surface); border: 2px solid var(--accent); border-radius: 16px; box-shadow: var(--shadow); }
 #voice-ask p { flex-basis: 100%; margin: 0; }
@@ -278,6 +289,10 @@ del.diff { background: var(--del-bg); color: var(--delete); text-decoration: lin
   button, summary { transition: background-color 120ms, border-color 120ms; }
   .part rect, .wire { transition: fill 350ms, stroke 350ms; }
   #meter i { transition: background-color 250ms, transform 250ms; }
+  .spinner { animation: spin 1s linear infinite; }
+  .wait-bar i { animation: slide 1.8s ease-in-out infinite alternate; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes slide { to { transform: translateX(186%); } }
   @keyframes enter { from { opacity: 0; transform: translateX(14px); } }
 }
 @media (max-width: 760px) {

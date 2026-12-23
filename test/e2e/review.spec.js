@@ -192,7 +192,12 @@ test('the original is readable while summarising; bad model output shows an erro
   const env = { PATH: `${home}${delimiter}${process.env.PATH}` };
 
   const run = await review({ digest: null, env });
-  await expect(page.locator('#banner')).toContainText('You can read the original now');
+  const banner = page.locator('#banner');
+  await expect(banner).toContainText('Please wait: your guided read is being made');
+  await expect(banner).toContainText('You can read it while you wait');
+  await expect(banner.locator('.spinner')).toBeVisible();
+  await expect(banner.locator('#wait-time')).toHaveText(/^0:0[1-9]$/);
+  await expect(page).toHaveTitle(/^Please wait… /);
   await expect(page.locator('#source-s-risks')).toContainText('duplicate');
   writeFileSync(reply, 'sorry, no');
   await expect(page.locator('#banner')).toContainText('invalid digest twice');
@@ -201,8 +206,13 @@ test('the original is readable while summarising; bad model output shows an erro
 
   writeFileSync(reply, readFileSync(digestFile));
   await page.getByRole('button', { name: 'Retry' }).click();
+  // Ready is announced where the reader is, even far down the original.
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect(page).toHaveTitle(/^Ready: /);
+  await expect(page.getByRole('button', { name: 'Start guided read' })).toBeInViewport();
   await page.getByRole('button', { name: 'Start guided read' }).click();
   await expect(title(page)).toHaveText('Before you read');
+  await expect(page).toHaveTitle('sample-plan.md · Claryfyr');
 
   // A second run on the same plan uses the cache.
   run.child.kill('SIGINT');
@@ -480,7 +490,7 @@ test('the decision stays reachable while the summary is pending or has failed', 
   writeFileSync(pi, `#!/bin/sh\ncat >/dev/null\nwhile [ ! -f "${fail}" ]; do sleep 0.1; done\nexit 3\n`);
   chmodSync(pi, 0o755);
   const run = await review({ digest: null, env: { PATH: `${home}${delimiter}${process.env.PATH}` } });
-  const done = page.locator('#banner').getByRole('button', { name: 'Decide…' });
+  const done = page.locator('#banner').getByRole('button', { name: 'Decide without it…' });
   await done.focus();
   await page.waitForTimeout(2200); // progress updates must not take focus away
   await expect(done).toBeFocused();

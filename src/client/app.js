@@ -32,7 +32,8 @@ let cursor = 0;
 let ended = false;
 let revisions = null;
 let sentencePick = -1;
-const startedAt = Date.now();
+let waitingSince = Date.now();
+let planName = '';
 
 async function api(path, body, options) {
   const response = await fetch(`/api/${path}`, {
@@ -429,6 +430,7 @@ function openFull(blockId) {
 function openGuided() {
   if (!view) return;
   $('banner').hidden = true;
+  tabTitle();
   if (returnTo) show(returnTo.screen, returnTo.cardIndex);
   else show('warmup');
 }
@@ -694,6 +696,7 @@ function end(message) {
   player?.stop();
   notes.reset();
   ended = true;
+  tabTitle();
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   for (const id of ['banner', 'warning', 'sent-notice', 'dock', 'meter', 'picker', 'full-link', 'guided-link', 'changes-note']) $(id).hidden = true;
   $('follow').hidden = true;
@@ -726,12 +729,36 @@ function banner(message, buttons = [], kind = '') {
 // Decisions live on the Decide screen; until there is one, the banner offers them.
 const DECIDE = ['Decide…', () => notes.openDecide()];
 
+const LONG_WAIT_S = 90;
+
+/** The tab says how it's going, for a reader who waits somewhere else. */
+const tabTitle = (prefix = '') => (document.title = `${prefix}${planName} · Claryfyr`);
+
+/** Tell the reader to wait, what for, and what to do meanwhile. */
 function showPending() {
-  const message = `Summarising the plan (${Math.round((Date.now() - startedAt) / 1000)}s). You can read the original now.`;
   const element = $('banner');
-  // Only the text changes while waiting, so a focused Done button stays focused.
-  if (!element.hidden && element.className === 'pending') element.firstChild.textContent = message;
-  else banner(message, [DECIDE], 'pending');
+  if (element.hidden || element.className !== 'pending') {
+    tabTitle('Please wait… ');
+    element.hidden = false;
+    element.className = 'pending';
+    element.replaceChildren(
+      h('span', { class: 'spinner', 'aria-hidden': 'true' }),
+      h('div', { class: 'wait' },
+        h('p', { class: 'wait-title' }, 'Please wait: your guided read is being made'),
+        h('p', {}, 'An AI model is turning this plan into short cards and diagrams, usually in about a minute. A Start button will appear here when it’s ready.'),
+        h('p', { id: 'wait-long', hidden: true }, 'Still working. Long plans take longer.'),
+        h('p', { class: 'meta' }, 'What you see below is the original plan. You can read it while you wait.'),
+        h('div', { class: 'wait-bar', 'aria-hidden': 'true' }, h('i')),
+      ),
+      // Hidden from screen readers, which would read out every second.
+      h('span', { id: 'wait-time', class: 'meta', 'aria-hidden': 'true' }),
+      h('button', { type: 'button', class: 'quiet', onclick: DECIDE[1] }, 'Decide without it…'),
+    );
+  }
+  // Only the text changes while waiting, so a focused button stays focused.
+  const seconds = Math.round((Date.now() - waitingSince) / 1000);
+  $('wait-time').textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  if (seconds >= LONG_WAIT_S) $('wait-long').hidden = false;
 }
 
 /** Whatever goes wrong in the guided view, the original stays readable. */
@@ -757,7 +784,9 @@ function enterGuided(arrivedLater) {
   if (!arrivedLater) return show('warmup');
   // Don't pull the page away from someone who is reading it.
   chrome();
-  banner('The guided read is ready.', [['Start guided read', openGuided]]);
+  tabTitle('Ready: ');
+  banner('Your guided read is ready.', [['Start guided read', openGuided]], 'ready');
+  $('banner').querySelector('button').classList.add('primary');
 }
 
 async function poll() {
@@ -766,6 +795,7 @@ async function poll() {
   try {
     digest = await api('digest');
   } catch {
+    tabTitle();
     banner('Lost contact with Claryfyr. Has it been stopped?', [DECIDE], 'error');
     return;
   }
@@ -775,11 +805,13 @@ async function poll() {
 
 function settle(arrivedLater) {
   if (digest.status === 'ready') return guidedReady(arrivedLater);
-  banner(`The summary failed: ${digest.error} The original is still readable.`, [['Retry', retry], DECIDE], 'error');
+  tabTitle();
+  banner(`The guided read could not be made: ${digest.error} The original is still readable.`, [['Retry', retry], DECIDE], 'error');
 }
 
 async function retry() {
   digest = await api('retry', {});
+  waitingSince = Date.now();
   setTimeout(poll, 300);
   showPending();
 }
@@ -942,7 +974,8 @@ async function start() {
   if (revisions) $('changes-note').firstChild.textContent = changedSince(revisions);
   $('warning').hidden = !session.changed;
   notes.apply(session.notes);
-  document.title = `${session.name} · Claryfyr`;
+  planName = session.name;
+  tabTitle();
   $('rate').value = String(settings.rate);
   $('theme').value = settings.theme ?? 'auto';
   applyTheme();

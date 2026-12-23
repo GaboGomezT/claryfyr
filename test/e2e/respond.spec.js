@@ -290,12 +290,12 @@ test('a changed file is flagged, and decisions work before there is a summary', 
   writeFileSync(plan, readFileSync(fixtures.plan));
   writeFileSync(join(home, 'pi'), '#!/bin/sh\ncat >/dev/null\nexec sleep 25\n', { mode: 0o755 });
   const run = await review({ plan, digest: null, env: { PATH: `${home}:${process.env.PATH}` } });
-  await expect(page.locator('#banner')).toContainText('You can read the original now');
+  await expect(page.locator('#banner')).toContainText('You can read it while you wait');
   await selectText(page, '#source-s-goal', '10,000 accounts');
   await comment(page, 'And 20,000?');
   appendFileSync(plan, '\nLate edit.\n');
   await expect(page.locator('#warning')).toBeVisible({ timeout: 10_000 });
-  await page.locator('#banner').getByRole('button', { name: 'Decide…' }).click();
+  await page.locator('#banner').getByRole('button', { name: 'Decide without it…' }).click();
   await decisionButton(page, 'Request changes').click();
   await expect(page.locator('#decide-dialog')).toContainText('changed on disk');
   await page.getByRole('button', { name: 'Send anyway' }).click();
