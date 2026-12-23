@@ -31,12 +31,12 @@ Repository: https://github.com/GaboGomezT/claryfyr
 
 1. Read its README first, above all "For agents" and "Privacy".
 
-2. Check what it needs: Node.js 22.19 or newer, and the `pi` CLI signed in to a
-   model provider. `pi` writes the summary, whichever agent you are. Tell me what
-   is missing and ask before installing it. I will do any sign-in myself.
+2. Check that Node.js 22.19 or newer is installed. If not, ask before installing it.
 
-3. Before going on, tell me in one line that the full text of each plan is sent to
-   an AI model through `pi`, and which model. Wait for my OK.
+3. Decide who writes the guided read, as "Who writes the guided read" explains: your
+   own command-line tool if it is supported, otherwise you. Tell me in one line
+   which it is, and that the full text of each plan is sent to its AI model. Wait
+   for my OK.
 
 4. Ask me where to keep it, then clone it there and run `npm ci` and `npm link`.
    Check that `claryfyr --help` works.
@@ -53,9 +53,11 @@ Repository: https://github.com/GaboGomezT/claryfyr
      code. Not for small edits, questions, or when I ask to review in chat.
    - HOW: save the plan as a Markdown file and open it with Claryfyr the way "For
      agents" describes: in its own terminal pane or in the background, with no
-     timeout, so that our chat stays free.
+     timeout, so that our chat stays free. Name your tool with `--agent`, or write
+     the guided read yourself first, as decided in step 3.
    - TELL ME that it is open in my browser, and that the guided read is written by
-     an AI model and takes about a minute, so I should wait for it.
+     an AI model. If it isn't ready yet, that takes about a minute, so I should
+     wait for it.
    - DECISION: only exit code 0 and the first line of the output count. A timeout,
      an error, a closed tab or silence is never an approval.
    - CHANGES: address every note, edit the same file, and open it again.
@@ -73,11 +75,8 @@ afterwards.
 You need:
 
 - **Node.js 22.19** or newer.
-- **[`pi`](https://github.com/earendil-works/pi)** on your `PATH`
-  (`npm install -g @earendil-works/pi-coding-agent`), signed in to a model
-  provider. Claryfyr runs it to write the guided read, by default with
-  `anthropic/claude-sonnet-5-6`; choose another with `--model`. (With
-  `--digest FILE.json` no model is used.)
+- **A coding agent** to write the guided read: see
+  [who writes it](#who-writes-the-guided-read).
 - A current browser. Claryfyr has only been tested on **macOS with Google
   Chrome**.
 
@@ -106,6 +105,43 @@ It is not published to npm. Then tell your agent about it, as in step 5 above.
 
 The guided read is a generated summary, so it can be wrong or leave things out.
 The original is always one click away, and it is what you are approving.
+
+## Who writes the guided read
+
+**Any coding agent can.** There are two ways:
+
+**1. Claryfyr runs your agent's command-line tool.** Nothing to set up if one of
+these is on your `PATH` and signed in:
+
+| Agent | `--agent` | Model, unless you pass `--model` | Checked with a real plan |
+| --- | --- | --- | --- |
+| Claude Code | `claude` | `sonnet` | yes |
+| Codex | `codex` | Codex's own default | yes |
+| OpenCode | `opencode` | the one you set up | yes |
+| pi | `pi` | `anthropic/claude-sonnet-5-6` | yes |
+| Gemini CLI | `gemini` | Gemini's own default | not yet |
+
+Without `--agent`, Claryfyr uses the agent that started it, or else the first one
+it finds, in the order pi, Claude Code, Codex, OpenCode, Gemini CLI. The terminal
+says which. To always use the same one, set `CLARYFYR_AGENT`. It runs separately
+from your conversation, and can't act on what a plan says: without tools, or
+read-only in Codex and Gemini CLI.
+
+For another tool, give a command that reads the instructions on stdin and prints
+the reply: `--agent-command 'my-tool --some-flag'`. Switch its tools off if you can.
+
+**2. Your agent writes it itself.** This works with every agent that can run a
+command and save a file, such as Cursor or Copilot, and needs no other tool. The
+guided read is then ready as soon as the page opens:
+
+```sh
+claryfyr PLAN.md --guide-prompt > guide-prompt.txt   # instructions, with the plan
+# the agent follows them and saves its JSON reply as guide.json
+claryfyr PLAN.md --digest guide.json
+```
+
+If `guide.json` isn't right, the last command stops with exit code 1 and lists what
+to fix. It has to be written again each time the plan changes.
 
 ## What it does
 
@@ -142,12 +178,16 @@ with the decisions, risks, open questions and anything you haven't read yet.
 | `--json` | print the result as JSON |
 | `--no-open` | don't open a browser; the URL is printed on stderr |
 | `--port N` | fixed port (default: a random free one) |
-| `--model ID` | model passed to `pi` |
-| `--digest FILE.json` | use a prepared summary; no AI call |
-| `--save-digest PATH` | write the summary to a file |
+| `--agent NAME` | [who writes the guided read](#who-writes-the-guided-read): `pi`, `claude`, `codex`, `opencode` or `gemini` |
+| `--model ID` | model for that agent, named the way it names them |
+| `--agent-command CMD` | use any other command for it |
+| `--guide-prompt` | print the instructions for writing it, and exit |
+| `--digest FILE.json` | use a guided read written before; no AI call |
+| `--save-digest PATH` | write the guided read to a file |
 
 | Variable | Meaning |
 | --- | --- |
+| `CLARYFYR_AGENT` | the same as `--agent`, for every run |
 | `CLARYFYR_HOME` | where data is kept (default `~/.claryfyr`) |
 | `CLARYFYR_VOICE=system` | never offer or use the natural voice |
 
@@ -165,6 +205,9 @@ current turn. Keep its output and exit code in files:
 rm -f DECISION.md DECISION.exit
 claryfyr PLAN.md > DECISION.md; echo $? > DECISION.exit
 ```
+
+Add `--agent` with your own tool's name, or `--digest` with a guided read you wrote
+([who writes it](#who-writes-the-guided-read)).
 
 If you can only run it in the foreground, that works too, provided your tool
 doesn't stop it after a few minutes.
@@ -223,9 +266,10 @@ Reviewer's comment:
 ## Privacy
 
 **Sent to an AI model:** the whole text of your plan, once per version, to write
-the guided read, through `pi` to the provider of the model you use. Don't review a plan you may not send
-there, or use `--digest`. `pi` runs without tools, skills, context files or
-extensions.
+the guided read, through [the agent that writes it](#who-writes-the-guided-read),
+to the provider of its model. Claryfyr says which agent on stderr. If a plan may
+only go to one provider, name the agent with `--agent`. With `--digest`, Claryfyr
+sends nothing.
 
 **Stays on your computer:** everything else. The server listens on `127.0.0.1`
 only and needs a per-run token. The page loads nothing from other hosts. The

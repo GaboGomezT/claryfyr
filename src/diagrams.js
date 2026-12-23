@@ -30,7 +30,7 @@ export const CARD_DIAGRAM_SCHEMA = object(
   },
   ['sides'],
 );
-const MAP_SCHEMA = object({
+export const MAP_SCHEMA = object({
   nodes: list(object({ id, label: text(60), cardId: id }), 10, 1),
   edges: list(link, 14),
 });

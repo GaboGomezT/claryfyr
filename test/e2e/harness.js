@@ -51,7 +51,7 @@ const test = base.extend({
     await use(async ({ plan = planFile, digest = digestFile, env = {}, args = [] } = {}) => {
       const extra = digest ? ['--digest', digest] : [];
       const child = spawn(process.execPath, [cli, plan, '--no-open', ...extra, ...args], {
-        env: { ...process.env, CLARYFYR_HOME: home, CLARYFYR_VOICE: 'system', ...env },
+        env: { ...process.env, CLARYFYR_HOME: home, CLARYFYR_AGENT: 'pi', CLARYFYR_VOICE: 'system', ...env },
       });
       children.push(child);
       const run = { child, stdout: '', stderr: '' };

@@ -10,7 +10,6 @@ import { splitOriginal } from '../src/client/repeats.js';
 import { uncoveredBlocks } from '../src/coverage.js';
 import { buildView } from '../src/view.js';
 import { parsePlan } from '../src/parse.js';
-import { createPiModel } from '../src/pi.js';
 import { fakeModel, sampleDigest, samplePlan, tempDir } from './helpers.js';
 
 test('the fixture digest is valid for the fixture plan', () => {
@@ -199,11 +198,6 @@ test('coverage lists blocks nothing refers to', () => {
   assert.deepEqual(built.uncovered, ['s-context.2', 's-schedule.1']);
 });
 
-test('a missing pi gives a clear error', async () => {
-  const model = createPiModel('x/y', { command: 'definitely-not-installed-pi' });
-  await assert.rejects(model.complete({ system: 's', prompt: 'p' }), /not found on PATH/);
-});
-
 test('the prompt lists blocks and marks rule-matched sections', () => {
   const prompt = buildPrompt(samplePlan());
   const sections = JSON.parse(prompt.slice(prompt.indexOf('[')));
@@ -211,12 +205,4 @@ test('the prompt lists blocks and marks rule-matched sections', () => {
   assert.equal(find('Steps').blocks[2].id, 's-steps.3');
   assert.equal(find('Risks').alwaysCritical, true);
   assert.equal(find('Steps').alwaysCritical, undefined);
-});
-
-
-test('pi runs without tools, extensions, skills, context files or a session', async () => {
-  const command = join(tempDir(), 'pi');
-  writeFileSync(command, `#!${process.execPath}\nprocess.stdout.write(JSON.stringify(process.argv.slice(2)));\n`, { mode: 0o755 });
-  const args = JSON.parse(await createPiModel('a/b', { command }).complete({ system: 'SYS', prompt: 'p' }));
-  assert.deepEqual(args, ['-p', '--no-session', '--no-tools', '--no-context-files', '--no-skills', '--no-extensions', '--model', 'a/b', '--system-prompt', 'SYS']);
 });

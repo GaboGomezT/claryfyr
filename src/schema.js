@@ -1,7 +1,7 @@
 import { Ajv } from 'ajv';
 
 // Bump when the digest shape or the prompt changes: it is part of the cache key.
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 export const CARD_TYPES = ['context', 'step', 'decision', 'risk', 'scope', 'test'];
 
 const text = (maxLength) => ({ type: 'string', minLength: 1, maxLength });

@@ -4,11 +4,11 @@ import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { digestPlan } from './digest.js';
+import { AGENTS, createModel } from './agents.js';
+import { digestPlan, guidePrompt } from './digest.js';
 import { formatFeedback } from './feedback.js';
 import { log } from './log.js';
 import { parsePlan } from './parse.js';
-import { createPiModel, DEFAULT_MODEL } from './pi.js';
 import { validateDigest } from './schema.js';
 import { startServer } from './server.js';
 import { createStore, writeFileAtomic } from './store.js';
@@ -25,9 +25,14 @@ It can run for a long time: give it no timeout, and only exit code 0 is a decisi
 Options:
   --no-open            do not open a browser; use the URL printed on stderr
   --port N             listen on this port (default: a random free one)
-  --model ID           model passed to pi (default: ${DEFAULT_MODEL})
-  --digest FILE.json   use this summary and skip the AI call
-  --save-digest PATH   write the summary to PATH once it is ready
+  --agent NAME         which coding agent writes the guided read: ${Object.keys(AGENTS).join(', ')}
+                       (default: the one that started Claryfyr, else the first installed)
+  --model ID           model for that agent, named the way it names them
+  --agent-command CMD  use any other command: instructions on stdin, reply on stdout
+  --guide-prompt       print the instructions for writing the guided read, and exit;
+                       for an agent that writes it itself
+  --digest FILE.json   use this guided read; no AI call
+  --save-digest PATH   write the guided read to PATH once it is ready
   --json               print the result as JSON
   --id NAME            name the review, to compare versions of a plan from stdin
   --help               show this help
@@ -52,6 +57,9 @@ function parseCommand(argv) {
         'no-open': { type: 'boolean' },
         port: { type: 'string' },
         model: { type: 'string' },
+        agent: { type: 'string' },
+        'agent-command': { type: 'string' },
+        'guide-prompt': { type: 'boolean' },
         digest: { type: 'string' },
         'save-digest': { type: 'string' },
         json: { type: 'boolean' },
@@ -68,7 +76,12 @@ function parseCommand(argv) {
   const port = values.port === undefined ? 0 : Number(values.port);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Failure(`Invalid --port "${values.port}".`, 2);
   if (values.id !== undefined && !values.id.trim()) throw new Failure('--id needs a name.', 2);
-  return { ...values, file: positionals[0], port };
+  const agent = values.agent ?? (values['agent-command'] ? undefined : process.env.CLARYFYR_AGENT || undefined);
+  if (agent !== undefined && !Object.hasOwn(AGENTS, agent)) {
+    throw new Failure(`Unknown agent "${agent}". Use one of ${Object.keys(AGENTS).join(', ')}, or --agent-command, or --guide-prompt.`, 2);
+  }
+  if (values['agent-command'] && (values.agent || values.model)) throw new Failure('--agent-command replaces --agent and --model.', 2);
+  return { ...values, agent, file: positionals[0], port };
 }
 
 async function readStdin() {
@@ -155,6 +168,10 @@ async function main(argv) {
   const bytes = options.file === '-' ? await readStdin() : readBytes(options.file, 'Plan file');
   const plan = parsePlan(bytes.toString('utf8'));
   if (!plan.text.trim()) throw new Failure('The plan is empty.');
+  if (options['guide-prompt']) {
+    process.stdout.write(`${guidePrompt(plan)}\n`);
+    return 0;
+  }
   const save = options['save-digest'];
   if (save && options.file !== '-' && sameFile(save, options.file)) {
     throw new Failure('--save-digest would overwrite the plan.', 2);
@@ -163,7 +180,7 @@ async function main(argv) {
   const target = reviewed(options, bytes);
   const store = createStore();
   const fixed = options.digest ? readDigestFile(options.digest, plan) : null;
-  const model = createPiModel(options.model);
+  const model = createModel({ agent: options.agent, command: options['agent-command'], model: options.model });
 
   const loadDigest = async (signal) => {
     const digest = fixed ?? (await digestPlan(plan, { model, store, signal, log }));
@@ -200,7 +217,7 @@ async function main(argv) {
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => finish('cancelled'));
 
   log(`Review the plan at ${server.url}`);
-  if (!fixed) log('The guided read usually takes about a minute to make. The page says when it is ready.');
+  if (!fixed && model.label) log('The guided read usually takes about a minute to make. The page says when it is ready.');
   log('Waiting for your decision. Ctrl+C cancels.');
   if (!options['no-open']) openBrowser(server.url);
 

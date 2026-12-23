@@ -1,7 +1,14 @@
 import { DIGEST_SCHEMA, SCHEMA_VERSION, validateDigest } from './schema.js';
 import { planHash } from './parse.js';
 import { ruleBlocks } from './critical.js';
-import { CARD_DIAGRAM_SCHEMA, MAX_CARD_DIAGRAMS } from './diagrams.js';
+import { CARD_DIAGRAM_SCHEMA, MAP_SCHEMA, MAX_CARD_DIAGRAMS } from './diagrams.js';
+
+// Validation lets a digest without its big picture pass; the model is asked for it.
+const SHOWN_SCHEMA = {
+  ...DIGEST_SCHEMA,
+  required: [...DIGEST_SCHEMA.required, 'diagram'],
+  properties: { ...DIGEST_SCHEMA.properties, diagram: MAP_SCHEMA },
+};
 
 export const SYSTEM_PROMPT = `You turn an engineering plan into a short guided review for a reader who has just switched from another task.
 Reply with one JSON object and nothing else: no prose, no code fence.
@@ -17,7 +24,7 @@ Rules:
 - Cite each block on exactly one card. Every block must be cited by a card, decision, risk or open question. Use as few cards as cover the plan without crowding one with unrelated points.
 - Critical text is shown to the reader in full, so be selective. Set "critical": true, or use the type decision, risk or scope, only where missing the exact wording could change the reader's decision: real decisions, risks, irreversible or security-relevant steps, limits of scope, acceptance criteria. Ordinary implementation steps, background and descriptions of features are not critical: use context, step or test and leave "critical" false. When a block is genuinely ambiguous in this respect, treat it as critical.
 - Keep critical and ordinary blocks on separate cards. Blocks of sections marked "alwaysCritical" are shown in full whatever you say: give them their own cards.
-- diagram (the big picture): 2 to 10 nodes showing the flow or parts of what the plan builds or changes, listed in flow order, each with a short label and the cardId it leads to; edges point the way things move. Never write drawing code.
+- diagram (the big picture, always there): 2 to 10 nodes showing the flow or parts of what the plan builds or changes, listed in flow order, each with a short label and the cardId it leads to; edges point the way things move. Never write drawing code.
 - Card diagrams: give a card a "diagram" only when a picture explains it better than its sentences do: a process, a flow between parts, a state change, a before and after, or a sequence over time. A list of features, goals, rules, risks or decisions is not a process. None is better than a decorative one, so most cards have none; a plan with no process has none at all. At most ${MAX_CARD_DIAGRAMS} in the whole plan.
   - "reason": why the picture helps here. "title": what it shows, in a few words.
   - "kind": flow (work or data passing between parts), sequence (messages between actors over time; each link is one message, listed in order), states (the states of one thing and the transitions), before_after (parts with "side" "before" or "after"; links stay on one side; "sides" gives the two headings, "Before" and "After" in the plan's language), timeline (parts are events in order; no links).
@@ -29,7 +36,7 @@ ${JSON.stringify(CARD_DIAGRAM_SCHEMA)}
 - risks and openQuestions: only what the plan states. Cite in decisions, risks and openQuestions just the blocks that state the item: cited blocks are treated as critical. Use an empty array when there are none.
 
 The JSON must satisfy this schema:
-${JSON.stringify(DIGEST_SCHEMA)}`;
+${JSON.stringify(SHOWN_SCHEMA)}`;
 
 export function buildPrompt(plan) {
   const always = ruleBlocks(plan.sections);
@@ -43,6 +50,9 @@ export function buildPrompt(plan) {
     }));
   return `Summarise this plan. Use only these block ids in sourceIds.\n\n${JSON.stringify(sections, null, 1)}`;
 }
+
+/** Everything an agent needs to write the guided read itself. */
+export const guidePrompt = (plan) => `${SYSTEM_PROMPT}\n\n${buildPrompt(plan)}`;
 
 function parseReply(reply) {
   const start = reply.indexOf('{');
@@ -82,7 +92,7 @@ export async function digestPlan(plan, { model, store, signal, log = () => {} })
     log('Using the cached summary.');
     return cached;
   }
-  log(`Summarising with ${model.id}…`);
+  if (model.label) log(`${model.label} is writing the guided read. The whole plan is sent to its model.`);
   const digest = await generateDigest(plan, model, { signal });
   try {
     store.write(name, digest);

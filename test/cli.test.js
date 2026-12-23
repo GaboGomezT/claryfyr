@@ -12,7 +12,7 @@ const cli = fileURLToPath(new URL('../src/cli.js', import.meta.url));
 const fixtures = fileURLToPath(new URL('./fixtures/', import.meta.url));
 const plan = join(fixtures, 'sample-plan.md');
 const digest = join(fixtures, 'sample-digest.json');
-const env = () => ({ ...process.env, CLARYFYR_HOME: tempDir() });
+const env = () => ({ ...process.env, CLARYFYR_HOME: tempDir(), CLARYFYR_AGENT: 'pi' });
 const run = (args, input) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', env: env(), input, timeout: 10_000 });
 
 /** Start the CLI and resolve once it has printed the URL. */
@@ -47,6 +47,8 @@ test('usage errors exit 2 and file errors exit 1, with nothing on stdout', () =>
     [[plan, '--digest', join(dir, 'none.json')], 1, /Digest file not found/],
     [[plan, '--digest', plan], 1, /not valid JSON/],
     [[plan, '--save-digest', plan], 2, /overwrite the plan/],
+    [[plan, '--agent', 'nope'], 2, /Unknown agent "nope"/],
+    [[plan, '--agent-command', 'cat', '--model', 'x'], 2, /replaces/],
   ];
   for (const [args, status, message] of cases) {
     const result = run(args);
@@ -55,6 +57,14 @@ test('usage errors exit 2 and file errors exit 1, with nothing on stdout', () =>
     assert.equal(result.stdout, '');
   }
   assert.equal(run(['--help']).status, 0);
+});
+
+test('--guide-prompt prints what an agent needs to write the guided read', () => {
+  const result = run([plan, '--guide-prompt']);
+  assert.equal(result.status, 0);
+  assert.equal(result.stderr, '');
+  assert.match(result.stdout, /must satisfy this schema/);
+  assert.match(result.stdout, /"id": "s-steps\.3"/);
 });
 
 /** Call the running review's API. */
